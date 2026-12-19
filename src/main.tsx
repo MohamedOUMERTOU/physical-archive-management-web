@@ -1,0 +1,56 @@
+import { StrictMode } from "react";
+import { createRoot } from "react-dom/client";
+import { BrowserRouter, Navigate, Outlet, Route, Routes, useLocation } from "react-router-dom";
+import { AuthProvider, useAuth } from "./auth";
+import { Layout, Loading } from "./components/ui";
+import Admin from "./pages/Admin";
+import Classification from "./pages/Classification";
+import Configuration from "./pages/Configuration";
+import Dashboard from "./pages/Dashboard";
+import Destruction from "./pages/Destruction";
+import Folder from "./pages/Folder";
+import Folders from "./pages/Folders";
+import Incidents from "./pages/Incidents";
+import Login from "./pages/Login";
+import Recolement from "./pages/Recolement";
+import Rooms from "./pages/Rooms";
+import Scan from "./pages/Scan";
+import "./styles.css";
+
+/** Every page but /login needs a signed-in user. */
+function RequireAuth() {
+  const { user, loading } = useAuth();
+  const location = useLocation();
+  if (loading) return <Loading />;
+  if (!user) return <Navigate to="/login" replace state={{ from: location }} />;
+  return <Outlet />;
+}
+
+createRoot(document.getElementById("root")!).render(
+  <StrictMode>
+    <AuthProvider>
+      <BrowserRouter>
+        <Routes>
+          <Route path="/login" element={<Login />} />
+          <Route element={<RequireAuth />}>
+            <Route path="/scan" element={<Scan />} />
+            <Route path="/scan/:qr" element={<Scan />} />
+            <Route element={<Layout />}>
+              <Route index element={<Dashboard />} />
+              <Route path="/salles" element={<Rooms />} />
+              <Route path="/dossiers" element={<Folders />} />
+              <Route path="/dossiers/:id" element={<Folder />} />
+              <Route path="/incidents" element={<Incidents />} />
+              <Route path="/recolement" element={<Recolement />} />
+              <Route path="/destruction" element={<Destruction />} />
+              <Route path="/configuration" element={<Configuration />} />
+              <Route path="/plan" element={<Classification />} />
+              <Route path="/administration" element={<Admin />} />
+            </Route>
+          </Route>
+          <Route path="*" element={<Navigate to="/" replace />} />
+        </Routes>
+      </BrowserRouter>
+    </AuthProvider>
+  </StrictMode>,
+);
