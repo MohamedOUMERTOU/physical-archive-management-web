@@ -36,7 +36,7 @@ export default function Login() {
   return (
     <div className="auth">
       <form className="card" onSubmit={submit}>
-        <div className="brand" style={{ fontSize: 26, display: "block", marginBottom: 6 }}>Archives<span>.</span></div>
+        <div className="brand" style={{ fontSize: 24, color: "var(--ink)", marginBottom: 8 }}><span className="brand-logo" aria-hidden="true" />Archives</div>
         <p className="muted s13" style={{ margin: "0 0 18px" }}>Gestion des archives physiques</p>
         <div className="tabs" role="tablist">
           <button type="button" role="tab" aria-selected={mode === "login"} onClick={() => setMode("login")}>Se connecter</button>

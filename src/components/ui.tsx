@@ -1,41 +1,94 @@
-import { FormEvent, ReactNode, useEffect, useState } from "react";
-import { NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
+import { FormEvent, ReactNode, useEffect, useRef, useState } from "react";
+import { Link, NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
 import { useAuth } from "../auth";
 
 const ROLE_LABEL = { admin: "Admin", archivist: "Archiviste", viewer: "Lecteur" } as const;
 
 /** 24px line icons for the menu (same stroke style as the mockup's scan icon). */
 const ICONS: Record<string, ReactNode> = {
-  dashboard: <><rect x="3" y="3" width="7" height="9" rx="1.5" /><rect x="14" y="3" width="7" height="5" rx="1.5" /><rect x="14" y="12" width="7" height="9" rx="1.5" /><rect x="3" y="16" width="7" height="5" rx="1.5" /></>,
-  rooms: <><path d="M3 21V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v16" /><path d="M3 9h18M3 15h18M9 9v6M15 15v6M15 3v6" /></>,
-  folders: <><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" /></>,
-  scan: <path d="M4 7V4h3M17 4h3v3M20 17v3h-3M7 20H4v-3M7 12h10" />,
-  config: <><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0" /><circle cx="16" cy="6" r="2" /><circle cx="10" cy="12" r="2" /><circle cx="18" cy="18" r="2" /></>,
+  // the first ones are the mockup's menu icons, same paths
+  dashboard: <path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z" />,
+  rooms: <path d="M3 7h18M3 7v12h18V7M3 7l2-3h14l2 3M10 11h4" />,
+  folders: <path d="M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM20 20l-4-4" />,
+  scan: <path d="M4 8V5h3M17 5h3v3M20 16v3h-3M7 19H4v-3M8 12h8" />,
+  config: <path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0M14 4v4M8 10v4M16 16v4" />,
   admin: <><circle cx="9" cy="8" r="3.5" /><path d="M2.5 20a6.5 6.5 0 0 1 13 0" /><path d="M17 4.5a3.5 3.5 0 0 1 0 7M21.5 20a6.5 6.5 0 0 0-4-6" /></>,
-  destruction: <><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13" /><path d="M10 11v6M14 11v6" /></>,
-  incident: <><path d="M12 3l9.5 17H2.5z" /><path d="M12 10v4M12 17.5v.01" /></>,
-  check: <><rect x="4" y="3" width="16" height="18" rx="2" /><path d="M8 8l1.5 1.5L12 7M8 14l1.5 1.5L12 13M14.5 8.5h2M14.5 14.5h2" /></>,
+  destruction: <path d="M12 7v5l3 2M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z" />,
+  incident: <path d="M12 4l9 16H3zM12 10v4M12 17v.5" />,
+  check: <path d="M9 4h6v3H9zM6 6h12v15H6zM9 12l2 2 4-4" />,
   plan: <><path d="M5 4h5v5H5zM14 15h5v5h-5zM5 15h5v5H5z" /><path d="M7.5 9v6M10 17.5h4M7.5 12h9v3" /></>,
+  structure: <><rect x="4" y="3" width="16" height="18" rx="1.5" /><path d="M12 3v18M10 11v2M14 11v2" /></>,
   logout: <><path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3" /><path d="M10 17l5-5-5-5M15 12H4" /></>,
   collapse: <path d="M15 6l-6 6 6 6" />,
+  plus: <path d="M12 5v14M5 12h14" />,
+  edit: <><path d="M4 20h4L19 9l-4-4L4 16z" /><path d="M13.5 6.5l4 4" /></>,
+  trash: <><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13" /><path d="M10 11v6M14 11v6" /></>,
+  floorplan: <><rect x="3" y="4" width="18" height="16" rx="1" /><path d="M3 10h6M13 4v6M9 14h3v6M16 14h5" /></>,
   menu: <path d="M4 7h16M4 12h16M4 17h16" />,
 };
 export const Icon = ({ name, size = 20 }: { name: keyof typeof ICONS; size?: number }) => (
-  <svg aria-hidden="true" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">{ICONS[name]}</svg>
+  <svg aria-hidden="true" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">{ICONS[name]}</svg>
 );
 
-/** Sidebar menu of the desktop screens. Collapses to icons; on small screens it is a drawer. */
-export function Layout() {
+/** Two-letter initials of a person or company name ("Cabinet Idrissi" → "CI"). */
+export const initialsOf = (name: string | undefined) =>
+  (name ?? "?").split(/[\s.'’-]+/).filter(Boolean).slice(0, 2).map((w) => w[0]!.toUpperCase()).join("") || "?";
+
+/** Account button of the header and its menu (name, e-mail, role, log out). */
+function AccountMenu() {
   const { user, logout } = useAuth();
-  const writer = user?.role === "admin" || user?.role === "archivist";
   const navigate = useNavigate();
+  const [open, setOpen] = useState(false);
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!open) return;
+    const onDown = (e: MouseEvent) => { if (!ref.current?.contains(e.target as Node)) setOpen(false); };
+    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") setOpen(false); };
+    document.addEventListener("mousedown", onDown);
+    document.addEventListener("keydown", onKey);
+    return () => { document.removeEventListener("mousedown", onDown); document.removeEventListener("keydown", onKey); };
+  }, [open]);
+  if (!user) return null;
+  const me = initialsOf(user.fullName);
+  return (
+    <div className="account" ref={ref}>
+      <button type="button" className="account-btn" aria-haspopup="menu" aria-expanded={open} onClick={() => setOpen(!open)}>
+        <span className="avatar" aria-hidden="true">{me}</span>
+        <span className="account-who">
+          <span className="name">{user.fullName}</span>
+          <span className="role">{ROLE_LABEL[user.role]}</span>
+        </span>
+        <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d={open ? "M6 15l6-6 6 6" : "M6 9l6 6 6-6"} /></svg>
+      </button>
+      {open && (
+        <div className="account-menu" role="menu">
+          <div className="account-card">
+            <span className="avatar lg" aria-hidden="true">{me}</span>
+            <div style={{ minWidth: 0 }}>
+              <div className="name">{user.fullName}</div>
+              <div className="mail" title={user.email}>{user.email}</div>
+              <span className="role-chip">{ROLE_LABEL[user.role]}</span>
+            </div>
+          </div>
+          <button type="button" role="menuitem" className="account-item danger" onClick={() => { logout(); navigate("/login"); }}>
+            <Icon name="logout" size={18} />Se déconnecter
+          </button>
+        </div>
+      )}
+    </div>
+  );
+}
+
+/** App frame: header across the top (company, account), dark menu on the left. The menu collapses to icons; on small screens it is a drawer. */
+export function Layout() {
+  const { user } = useAuth();
+  const writer = user?.role === "admin" || user?.role === "archivist";
   const location = useLocation();
   const [collapsed, setCollapsed] = useState(() => localStorage.getItem("archives.sidebar") === "collapsed");
   const [open, setOpen] = useState(false); // drawer on small screens
   useEffect(() => setOpen(false), [location.pathname]);
   const toggle = () => { localStorage.setItem("archives.sidebar", collapsed ? "open" : "collapsed"); setCollapsed(!collapsed); };
 
-  const initials = (user?.fullName ?? "?").split(/[\s.]+/).filter(Boolean).slice(0, 2).map((w) => w[0]!.toUpperCase()).join("");
   const item = (to: string, icon: keyof typeof ICONS, label: string, end = false) => (
     <NavLink to={to} end={end} className={({ isActive }) => "side-link" + (isActive ? " active" : "")} title={collapsed ? label : undefined}>
       <Icon name={icon} /><span className="side-label">{label}</span>
@@ -44,20 +97,28 @@ export function Layout() {
 
   return (
     <div className={"shell" + (collapsed ? " collapsed" : "") + (open ? " open" : "")}>
-      <header className="topbar">
-        <button type="button" className="icon-btn" aria-label="Ouvrir le menu" aria-expanded={open} onClick={() => setOpen(true)}><Icon name="menu" /></button>
-        <NavLink to="/" className="brand">Archives<span>.</span></NavLink>
+      <header className="apphead">
+        <div className="apphead-brand">
+          <NavLink to="/" className="brand" aria-label="Archives, tableau de bord">
+            <span className="brand-logo" aria-hidden="true" /><span className="side-label">Archives</span>
+          </NavLink>
+        </div>
+        <button type="button" className="icon-btn drawer-btn" aria-label="Ouvrir le menu" aria-expanded={open} onClick={() => setOpen(true)}><Icon name="menu" /></button>
+        <button type="button" className="icon-btn collapse-btn" onClick={toggle} aria-label={collapsed ? "Déplier le menu" : "Replier le menu"} title={collapsed ? "Déplier le menu" : "Replier le menu"}>
+          <Icon name="collapse" size={18} />
+        </button>
+        <div className="company">
+          <span className="company-logo" aria-hidden="true">{initialsOf(user?.tenantName)}</span>
+          <span className="company-text">
+            <span className="company-name" title={user?.tenantName}>{user?.tenantName}</span>
+            <span className="company-sub">Archives physiques</span>
+          </span>
+        </div>
+        <AccountMenu />
       </header>
       <div className="scrim" onClick={() => setOpen(false)} aria-hidden="true" />
 
       <aside className="sidebar">
-        <div className="side-head">
-          <NavLink to="/" className="brand">{collapsed ? <>A<span>.</span></> : <>Archives<span>.</span></>}</NavLink>
-          <button type="button" className="icon-btn collapse-btn" onClick={toggle} aria-label={collapsed ? "Déplier le menu" : "Replier le menu"} title={collapsed ? "Déplier" : "Replier"}>
-            <Icon name="collapse" size={18} />
-          </button>
-        </div>
-
         <nav aria-label="Navigation principale" className="side-nav">
           <div className="side-group">Archives</div>
           {item("/", "dashboard", "Tableau de bord", true)}
@@ -70,28 +131,31 @@ export function Layout() {
             {item("/recolement", "check", "Récolement")}
           </>}
           {item("/destruction", "destruction", "Destruction")}
-          <div className="side-group">Paramètres</div>
+          <div className="side-group">Paramétrage du cabinet</div>
+          {user?.role === "admin" && item("/structure", "structure", "Structure de l'archive")}
           {item("/configuration", "config", "Types de dossiers")}
           {item("/plan", "plan", "Plan de classement")}
-          {user?.role === "admin" && item("/administration", "admin", "Administration")}
+          {user?.role === "admin" && item("/administration", "admin", "Sociétés et utilisateurs")}
         </nav>
-
-        <div className="side-foot">
-          <span className="avatar" aria-hidden="true">{initials}</span>
-          <div className="side-label side-user">
-            <div className="name">{user?.fullName}</div>
-            <div className="role">{user ? ROLE_LABEL[user.role] : ""}</div>
-          </div>
-          <button type="button" className="icon-btn" aria-label="Déconnexion" title="Déconnexion" onClick={() => { logout(); navigate("/login"); }}>
-            <Icon name="logout" size={18} />
-          </button>
-        </div>
       </aside>
 
       <main className="content"><Outlet /></main>
     </div>
   );
 }
+
+/** Square icon button with a tooltip on hover and keyboard focus. Renders a link when `to` is given.
+ *  tone: add = green, edit = orange, danger = red, info = blue. */
+export function IconAction({ icon, tip, onClick, to, tone = "info" }: {
+  icon: keyof typeof ICONS; tip: string; onClick?: () => void; to?: string; tone?: "add" | "edit" | "danger" | "info";
+}) {
+  const cls = "icon-action " + tone;
+  return to
+    ? <Link to={to} className={cls} aria-label={tip} data-tip={tip}><Icon name={icon} size={18} /></Link>
+    : <button type="button" className={cls} aria-label={tip} data-tip={tip} onClick={onClick}><Icon name={icon} size={18} /></button>;
+}
+/** Empty slot the size of an IconAction, so the icons of every row stay in the same columns. */
+export const IconSlot = () => <span className="icon-action-slot" aria-hidden="true" />;
 
 export function Chip({ bg, fg, children }: { bg: string; fg: string; children: ReactNode }) {
   return <span className="chip" style={{ background: bg, color: fg }}>{children}</span>;

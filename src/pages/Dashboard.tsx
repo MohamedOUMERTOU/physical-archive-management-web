@@ -49,26 +49,28 @@ export default function Dashboard() {
 
   return (
     <div className="page">
-      <div className="page-head">
-        <div>
+      <div className="page-head hero">
+        <div className="hero-boxes" aria-hidden="true">{[70, 70, 62, 70, 70, 66].map((h, i) => <span key={i} className="kbox-face" style={{ width: 24, height: h }}><span className="band" style={{ background: ["#2563EB", "#EA580C", "#0D9488", "#7C3AED", "#2563EB", "#BE123C"][i] }} /><span className="hole" /></span>)}</div>
+        <div style={{ position: "relative" }}>
           <p className="eyebrow">{today}</p>
           <h1 className="title">
             {pending.length ? `${plural(pending.length, "pièce")} ${pending.length > 1 ? "attendent" : "attend"} d'être classée${pending.length > 1 ? "s" : ""}` : "Aucune pièce à classer"}
           </h1>
         </div>
         <div className="actions">
-          <Link to="/scan" className="btn primary"><ScanIcon />Scanner une boîte</Link>
-          {writer && <Link to="/dossiers?nouveau=1" className="btn">Nouveau dossier</Link>}
+          <Link to="/scan" className="btn hero-btn"><ScanIcon />Scanner une boîte</Link>
+          {writer && <Link to="/dossiers?nouveau=1" className="btn hero-ghost">Nouveau dossier</Link>}
         </div>
       </div>
 
       <ErrorBox error={error} />
 
       <div className="stats">
-        <div className="stat"><div className="k">Dossiers archivés</div><div className="v">{kept.length.toLocaleString("fr-FR")}</div><div className="n" style={{ color: "#166534" }}>+{thisMonth} ce mois</div></div>
-        <div className="stat warn"><div className="k">Pièces reçues, à classer</div><div className="v">{pending.length}</div><div className="n">Au bureau d'ordre</div></div>
-        <div className="stat"><div className="k">Dossiers incomplets</div><div className="v">{incomplete}</div><div className="n">Pièce obligatoire manquante</div></div>
+        <div className="stat"><span className="stat-art" aria-hidden="true">{[0, 1, 2, 3].map((i) => <span key={i} className="kbox-face sm" style={{ width: 14, height: 38 }}><span className="band" style={{ background: ["#2563EB", "#EA580C", "#0D9488", "#7C3AED"][i] }} /><span className="hole" /></span>)}</span><div className="k">Dossiers archivés</div><div className="v">{kept.length.toLocaleString("fr-FR")}</div><div className="n" style={{ color: "#166534" }}>+{thisMonth} ce mois</div></div>
+        <div className="stat warn"><span className="stat-art" aria-hidden="true"><span className="env" style={{ left: 0, top: 10, transform: "rotate(-8deg)" }} /><span className="env" style={{ left: 14, top: 4, transform: "rotate(5deg)" }} /><span className="env" style={{ left: 26, top: 12 }} /></span><div className="k">Pièces reçues, à classer</div><div className="v">{pending.length}</div><div className="n">Au bureau d'ordre</div></div>
+        <div className="stat"><span className="stat-art" aria-hidden="true"><span className="sheet" /><span className="sheet" style={{ left: 10, top: 4, background: "#FEF3C7" }}><b>!</b></span></span><div className="k">Dossiers incomplets</div><div className="v">{incomplete}</div><div className="n">Pièce obligatoire manquante</div></div>
         <div className={"stat" + (open.length ? " bad" : "")}>
+          <span className="stat-art" aria-hidden="true"><span className="kbox-face sm" style={{ width: 14, height: 38, transform: "rotate(-14deg)", transformOrigin: "bottom left", filter: "saturate(.6)" }}><span className="band" style={{ background: "#94A3B8" }} /><span className="hole" /></span><span className="warn-tri" /></span>
           <div className="k">Incidents ouverts</div><div className="v">{writer ? open.length : "—"}</div>
           <div className="n">{writer ? (open.length ? `${lost} perdu${lost > 1 ? "s" : ""}, ${open.length - lost} abîmé${open.length - lost > 1 ? "s" : ""}` : "Rien à signaler") : "Réservé aux archivistes"}</div>
         </div>

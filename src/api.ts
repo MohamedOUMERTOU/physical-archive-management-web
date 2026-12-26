@@ -1,7 +1,7 @@
 // Thin client for the archive API. Every call goes through /api (Vite proxy) with the saved JWT.
 
 export type Role = "admin" | "archivist" | "viewer";
-export type User = { id: string; email: string; fullName: string; role: Role; tenantId: string };
+export type User = { id: string; email: string; fullName: string; role: Role; tenantId: string; tenantName: string; tenantSlug: string };
 export type Organisation = { id: string; name: string; isInternal: boolean; status: "active" | "left" };
 export type LevelType = { id: string; name: string; depth: number; canHoldDocuments: boolean };
 export type NodeStatus = "active" | "lost" | "damaged" | "restituted" | "destroyed";
@@ -9,6 +9,7 @@ export type ArchiveNode = {
   id: string; parentId: string | null; levelTypeId: string; organisationId: string | null;
   kind: "standard" | "virtual" | "transit"; status: NodeStatus; cote: string; qrCode: string | null;
   label: string | null; path: string; capacity: number | null;
+  layout?: { face: "f1" | "f2" | "f3" | "f4" | "centre"; order: number; offset: number } | null;
 };
 export type TreeNode = ArchiveNode & { children: TreeNode[] };
 export type DocStatus = "in_place" | "on_loan" | "missing" | "damaged" | "restituted" | "destroyed";

@@ -1,4 +1,5 @@
 import { FormEvent, useState } from "react";
+import { Box3D } from "../components/Furniture";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { get, Organisation, post, ScanResult, TreeNode } from "../api";
 import { canWrite, useAuth } from "../auth";
@@ -80,9 +81,10 @@ function ScannedBox({ qr }: { qr: string }) {
 
   return (
     <div className="phone">
-      <header className="phone-head">
-        <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}><Back /><span className="s13" style={{ color: "#CBD5E1" }}>Boîte scannée</span><span style={{ width: 44 }} /></div>
-        <div className="mono" style={{ fontSize: 26, fontWeight: 600, marginTop: 6 }}>{box.cote}</div>
+      <header className="phone-head scanned">
+        <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}><Back /><span className="s13" style={{ color: "#BBF7D0", fontWeight: 600 }}>✓ Boîte reconnue</span><span style={{ width: 44 }} /></div>
+        <div style={{ display: "flex", justifyContent: "center", margin: "6px 0 4px" }}><Box3D color={c.color} cote={box.cote.split("-").slice(-2).join("-")} caption={c.name} /></div>
+        <div className="mono" style={{ fontSize: 24, fontWeight: 600, marginTop: 6 }}>{box.cote}</div>
         <div style={{ display: "flex", alignItems: "center", gap: 8, marginTop: 8, fontSize: 13, color: "#CBD5E1", flexWrap: "wrap" }}>
           <Chip bg={c.bg} fg={c.fg}>{c.name}</Chip>
           {place} · {plural(folders.length, "dossier")}
@@ -90,7 +92,7 @@ function ScannedBox({ qr }: { qr: string }) {
         </div>
       </header>
 
-      <div className="phone-body">
+      <div className="phone-body sheet">
         {filed && (
           <div className="notice" role="status" style={{ display: "flex", gap: 10 }}>
             <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" style={{ flex: "none" }}><path d="M5 12l5 5 9-10" /></svg>

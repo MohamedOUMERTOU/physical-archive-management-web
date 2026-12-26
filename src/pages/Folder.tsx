@@ -4,6 +4,7 @@ import { ClassNode, DocCard, DocTypeFull, get, LevelType, Organisation, Piece, p
 import { flattenPlan } from "./Classification";
 import { canWrite, useAuth } from "../auth";
 import { Chip, ErrorBox, Field, FormModal, Loading } from "../components/ui";
+import { BoxSpine, Cabinet, CabinetRow, FolderArt } from "../components/Furniture";
 import { DOC_STATUS, EVENT_LABEL, FINAL_ACTION, flatten, fmtDate, fmtDateTime, orgColors, PIECE_STATUS, useLoad } from "../lib";
 
 type Request = {
@@ -83,15 +84,17 @@ export default function Folder() {
       <p className="eyebrow" style={{ marginBottom: 10 }}>
         <Link to="/dossiers">Dossiers</Link> › {org.name} › {type.name}{doc.series ? ` › ${doc.series}` : ""}
       </p>
-      <div className="page-head" style={{ alignItems: "flex-start", marginBottom: 20 }}>
-        <div>
-          <div className="actions" style={{ gap: 12 }}>
-            <h1 className="title" style={{ margin: 0 }}>{doc.title || `Dossier ${doc.cote}`}</h1>
+      <div className="card" style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 24, padding: 24, marginBottom: 20 }}>
+        <FolderArt color={org.color} cote={doc.cote.split("-").slice(-2).join("-")} />
+        <div style={{ flex: "1 1 340px", minWidth: 0 }}>
+          <div className="actions" style={{ gap: 8, marginBottom: 8 }}>
+            <Chip bg={org.bg} fg={org.fg}>{org.name}</Chip>
             {doc.isComplete ? <Chip bg="#DCFCE7" fg="#166534">Complet</Chip> : <Chip bg="#FEF3C7" fg="#92400E">Incomplet</Chip>}
             {doc.status !== "in_place" && <Chip bg={st.bg} fg={st.fg}>{st.label}</Chip>}
             {doc.legalHold && <Chip bg="#E0E7FF" fg="#3730A3">Gelé</Chip>}
           </div>
-          <p style={{ margin: "6px 0 0", fontSize: 15, color: "#334155" }}>
+          <h1 className="title" style={{ margin: 0 }}>{doc.title || `Dossier ${doc.cote}`}</h1>
+          <p style={{ margin: "6px 0 0", fontSize: 14, color: "#475569" }}>
             {type.fields.filter((f) => doc.metadata[f.key] !== undefined).slice(0, 3).map((f) => fmtValue(doc.metadata[f.key])).join(" · ") || type.name}
           </p>
         </div>
@@ -109,10 +112,16 @@ export default function Folder() {
       {actionError && <div style={{ marginBottom: 16 }}><ErrorBox error={actionError} /></div>}
 
       <div className="stats" style={{ gap: 12, marginBottom: 20 }}>
-        <div className="stat" style={{ padding: "14px 16px" }}>
-          <div className="k small">Emplacement</div>
-          <div className="mono" style={{ marginTop: 4, fontWeight: 600 }}>{box?.cote}</div>
-          <div className="small muted" style={{ marginTop: 2 }}>{doc.location.map((l) => l.label || l.cote).join(" › ")}</div>
+        <div className="stat" style={{ padding: "14px 16px", display: "flex", gap: 14, alignItems: "center" }}>
+          <Cabinet style={{ width: 84, flex: "none", padding: 5 }}>
+            <CabinetRow>{[0, 1, 2, 3].map((i) => <BoxSpine key={i} small color="#94A3B8" />)}</CabinetRow>
+            <CabinetRow>{[0, 1].map((i) => <BoxSpine key={i} small color="#94A3B8" />)}<span style={{ outline: "2px solid #60A5FA", outlineOffset: 1, borderRadius: 2, display: "inline-flex" }}><BoxSpine small color={org.color} /></span></CabinetRow>
+          </Cabinet>
+          <div style={{ minWidth: 0 }}>
+            <div className="k small">Où est ce dossier ?</div>
+            <div className="mono" style={{ marginTop: 4, fontWeight: 600, color: "var(--accent)" }}>{box?.cote}</div>
+            <div className="small muted" style={{ marginTop: 2 }}>{doc.location.map((l) => l.label || l.cote).join(" › ")}</div>
+          </div>
         </div>
         <div className="stat" style={{ padding: "14px 16px" }}>
           <div className="k small">Cote et série</div>

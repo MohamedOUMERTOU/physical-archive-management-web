@@ -3,12 +3,12 @@ import { Link } from "react-router-dom";
 import { Access, AccessLevel, ArchiveRequest, del, DocType, get, LevelType, Organisation, post, Role, TreeNode, UserRow } from "../api";
 import { useAuth } from "../auth";
 import { Chip, ErrorBox, FormModal, Loading } from "../components/ui";
-import { fmtDate, orgColors, plural, REQUEST_STATUS, useLoad } from "../lib";
+import { flatten, fmtDate, orgColors, plural, REQUEST_STATUS, useLoad } from "../lib";
 
 const ROLE: Record<Role, string> = { admin: "Admin", archivist: "Archiviste", viewer: "Lecteur" };
 const LEVEL: Record<AccessLevel, string> = { read: "Lecture", write: "Écriture", manage: "Gestion" };
 
-/** Everything an admin enters before the archive can be used: companies, users, access, levels, rooms. */
+/** The cabinet admin's companies, users and access, plus the start-up checklist (the structure lives on /structure). */
 export default function Admin() {
   const { user } = useAuth();
   const { data, error, loading, reload } = useLoad(async () => {
@@ -28,18 +28,17 @@ export default function Admin() {
   const color = orgColors(orgs);
   const rooms = tree.filter((n) => n.kind !== "transit");
   const transit = tree.filter((n) => n.kind === "transit");
-  const shelves = rooms.flatMap((r) => r.children);
-  const boxes = shelves.flatMap((s) => s.children);
-  const rootLevel = levels.find((l) => l.depth === 0);
+  const holder = new Set(levels.filter((l) => l.canHoldDocuments).map((l) => l.id));
+  const boxes = flatten(rooms).filter((n) => holder.has(n.levelTypeId));
   const userName = new Map(users.map((u) => [u.id, u.fullName]));
 
   const steps: { done: boolean; label: string; where: ReactNode }[] = [
     { done: orgs.length > 0, label: "Saisir les sociétés clientes", where: <a href="#societes">Sociétés</a> },
-    { done: levels.some((l) => l.canHoldDocuments) && levels.length >= 2, label: "Définir les niveaux (salle, étagère, boîte)", where: <a href="#niveaux">Niveaux</a> },
-    { done: rooms.length > 0, label: "Créer une salle", where: <a href="#salles">Salles</a> },
-    { done: transit.length > 0, label: "Créer le bureau d'ordre", where: <a href="#salles">Salles</a> },
-    { done: shelves.length > 0 && boxes.length > 0, label: "Ajouter étagères et boîtes", where: <Link to="/salles">Plan des salles</Link> },
-    { done: types.length > 0, label: "Créer les types de dossiers", where: <Link to="/configuration">Configuration</Link> },
+    { done: levels.some((l) => l.canHoldDocuments) && levels.length >= 2, label: "Choisir les niveaux de rangement (salle, armoire, étagère, boîte…)", where: <Link to="/structure">Structure</Link> },
+    { done: rooms.length > 0, label: "Créer les salles", where: <Link to="/structure">Structure</Link> },
+    { done: transit.length > 0, label: "Créer le bureau d'ordre", where: <Link to="/structure">Structure</Link> },
+    { done: boxes.length > 0, label: "Ajouter les rangements et les boîtes", where: <Link to="/structure">Structure</Link> },
+    { done: types.length > 0, label: "Créer les types de dossiers", where: <Link to="/configuration">Types de dossiers</Link> },
     { done: users.length > 1, label: "Inviter les archivistes et lecteurs", where: <a href="#utilisateurs">Utilisateurs</a> },
   ];
   const left = steps.filter((s) => !s.done).length;
@@ -48,8 +47,8 @@ export default function Admin() {
     <div className="page">
       <div className="page-head">
         <div>
-          <p className="eyebrow">Cabinet · Administration</p>
-          <h1 className="title">Administration</h1>
+          <p className="eyebrow">Paramétrage du cabinet · {user.tenantName}</p>
+          <h1 className="title">Sociétés et utilisateurs</h1>
         </div>
       </div>
       <ErrorBox error={error} />
@@ -67,49 +66,6 @@ export default function Admin() {
               <input name="name" className="input" required placeholder="Nom de la société" aria-label="Nom de la société" style={{ flex: "1 1 220px" }} />
               <label className="s13" style={{ display: "inline-flex", gap: 6, alignItems: "center" }}><input type="checkbox" name="internal" /> Interne</label>
             </InlineForm>
-          </Section>
-
-          {/* ---------- levels ---------- */}
-          <Section id="niveaux" title="Niveaux" hint="Les niveaux physiques, du plus grand au plus petit. Le niveau qui reçoit les dossiers est la boîte.">
-            <Table head={["Profondeur", "Nom", "Reçoit des dossiers"]} empty="Aucun niveau. Commencez par Salle (0), Étagère (1), Boîte (2)." rows={levels.map((l) => [
-              <span className="mono">{l.depth}</span>, l.name, l.canHoldDocuments ? "Oui" : "Non",
-            ])} />
-            {levels.length === 0 && (
-              <div style={{ padding: "0 18px 12px" }}>
-                <button type="button" className="btn sm" onClick={async () => {
-                  await post("/level-types", { name: "Salle", depth: 0 });
-                  await post("/level-types", { name: "Étagère", depth: 1 });
-                  await post("/level-types", { name: "Boîte", depth: 2, canHoldDocuments: true });
-                  await reload();
-                }}>Créer Salle › Étagère › Boîte</button>
-              </div>
-            )}
-            <InlineForm submit="Ajouter le niveau" onSubmit={async (v) => {
-              await post("/level-types", { name: v.name, depth: Number(v.depth), canHoldDocuments: v.holds === "on" }); await reload();
-            }}>
-              <input name="name" className="input" required placeholder="Nom (ex. Rayonnage)" aria-label="Nom du niveau" style={{ flex: "1 1 180px" }} />
-              <input name="depth" className="input" type="number" min={0} required placeholder="Profondeur" aria-label="Profondeur" defaultValue={levels.length} style={{ width: 120 }} />
-              <label className="s13" style={{ display: "inline-flex", gap: 6, alignItems: "center" }}><input type="checkbox" name="holds" /> Reçoit des dossiers</label>
-            </InlineForm>
-          </Section>
-
-          {/* ---------- rooms ---------- */}
-          <Section id="salles" title="Salles et bureau d'ordre" hint="Le bureau d'ordre reçoit les pièces avant leur classement. Les étagères et les boîtes s'ajoutent ensuite sur le plan de la salle.">
-            <Table head={["Cote", "Libellé", "Type", "Contenu"]} empty="Aucune salle." rows={tree.map((n) => [
-              <span className="mono">{n.cote}</span>, n.label ?? "—", n.kind === "transit" ? "Bureau d'ordre" : "Salle",
-              n.kind === "transit" ? "—" : `${n.children.length} étagère${n.children.length > 1 ? "s" : ""}, ${n.children.flatMap((s) => s.children).length} boîtes`,
-            ])} />
-            {rootLevel ? (
-              <InlineForm submit="Ajouter" onSubmit={async (v) => {
-                await post("/nodes", { levelTypeId: rootLevel.id, cote: v.cote, label: v.label || undefined, kind: v.kind }); await reload();
-              }}>
-                <input name="cote" className="input mono" required placeholder="Cote (ex. S2)" aria-label="Cote" style={{ width: 150 }} />
-                <input name="label" className="input" placeholder="Libellé (ex. Salle 2)" aria-label="Libellé" style={{ flex: "1 1 160px" }} />
-                <select name="kind" className="input" aria-label="Type" style={{ width: 170 }} defaultValue="standard">
-                  <option value="standard">Salle</option><option value="transit">Bureau d'ordre</option>
-                </select>
-              </InlineForm>
-            ) : <p className="muted s13" style={{ margin: "0 18px 16px" }}>Créez d'abord le niveau de profondeur 0 (Salle).</p>}
           </Section>
 
           {/* ---------- users ---------- */}
@@ -154,7 +110,7 @@ export default function Admin() {
           <Restitutions orgs={orgs} restitutions={restitutions} orgName={(id) => color(id).name} reload={reload} />
         </div>
 
-        <aside className="side card" style={{ position: "sticky", top: 16 }}>
+        <aside className="side card" style={{ position: "sticky", top: "calc(var(--head-h) + 16px)" }}>
           <h2 style={{ marginBottom: 4 }}>Mise en route</h2>
           <p className="s13 muted" style={{ margin: "0 0 14px" }}>{left ? `${left} étape${left > 1 ? "s" : ""} restante${left > 1 ? "s" : ""}, dans cet ordre.` : "Tout est prêt : vous pouvez saisir les dossiers."}</p>
           <ol className="timeline">

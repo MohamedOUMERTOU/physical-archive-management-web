@@ -13,8 +13,10 @@ import Folders from "./pages/Folders";
 import Incidents from "./pages/Incidents";
 import Login from "./pages/Login";
 import Recolement from "./pages/Recolement";
+import RoomPlan from "./pages/RoomPlan";
 import Rooms from "./pages/Rooms";
 import Scan from "./pages/Scan";
+import Structure from "./pages/Structure";
 import "./styles.css";
 
 /** Every page but /login needs a signed-in user. */
@@ -38,6 +40,7 @@ createRoot(document.getElementById("root")!).render(
             <Route element={<Layout />}>
               <Route index element={<Dashboard />} />
               <Route path="/salles" element={<Rooms />} />
+              <Route path="/salles/:id/plan" element={<RoomPlan />} />
               <Route path="/dossiers" element={<Folders />} />
               <Route path="/dossiers/:id" element={<Folder />} />
               <Route path="/incidents" element={<Incidents />} />
@@ -45,6 +48,7 @@ createRoot(document.getElementById("root")!).render(
               <Route path="/destruction" element={<Destruction />} />
               <Route path="/configuration" element={<Configuration />} />
               <Route path="/plan" element={<Classification />} />
+              <Route path="/structure" element={<Structure />} />
               <Route path="/administration" element={<Admin />} />
             </Route>
           </Route>
