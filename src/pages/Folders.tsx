@@ -1,9 +1,11 @@
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
-import { ClassNode, Doc, DocType, DocTypeFull, get, LevelType, MetadataField, Organisation, post, TreeNode } from "../api";
+import { ClassNode, Doc, DocType, DocTypeFull, get, LevelType, MetadataField, Organisation, Paged, post, TreeNode } from "../api";
 import { flattenPlan } from "./Classification";
 import { canWrite, useAuth } from "../auth";
-import { Chip, ErrorBox, Field, FormModal, Loading } from "../components/ui";
+import { Chip, ErrorBox, Field, FormModal, Icon, Loading } from "../components/ui";
+import { exportFolders } from "../exports";
+import ImportDialog from "../components/ImportDialog";
 import { DOC_STATUS, flatten, orgColors, plural, useLoad } from "../lib";
 
 /** List of folders with filters, and creation of a new folder. */
@@ -12,30 +14,43 @@ export default function Folders() {
   const writer = canWrite(user);
   const navigate = useNavigate();
   const [params, setParams] = useSearchParams();
-  const [q, setQ] = useState("");
+  const [q, setQ] = useState(params.get("q") ?? "");
+  const [term, setTerm] = useState(q.trim()); // q, 250 ms after the last key
   const [org, setOrg] = useState("");
   const [onlyIncomplete, setOnlyIncomplete] = useState(false);
+  const [page, setPage] = useState(1);
+  const [importing, setImporting] = useState(false);
+  const [exporting, setExporting] = useState(false);
+  const [exportError, setExportError] = useState<string | null>(null);
   const creating = params.get("nouveau") === "1";
+  useEffect(() => { const t = setTimeout(() => setTerm(q.trim()), 250); return () => clearTimeout(t); }, [q]);
+  useEffect(() => { setPage(1); }, [term, org, onlyIncomplete]);
+  // The header search sends here with ?q=…: take it when the URL changes.
+  const urlQ = params.get("q");
+  useEffect(() => { if (urlQ !== null) setQ(urlQ); }, [urlQ]);
   const created = useRef<string | null>(null); // the dialog closes after onDone: go to the new folder, not back to the list
 
   const { data, error, loading } = useLoad(async () => {
-    const [docs, orgs, types, tree, levels] = await Promise.all([
-      get<Doc[]>("/documents"), get<Organisation[]>("/organisations"), get<DocType[]>("/document-types"),
+    const [orgs, types, tree, levels] = await Promise.all([
+      get<Organisation[]>("/organisations"), get<DocType[]>("/document-types"),
       get<TreeNode[]>("/nodes/tree"), get<LevelType[]>("/level-types"),
     ]);
-    return { docs, orgs, types, nodes: flatten(tree), levels };
+    return { orgs, types, nodes: flatten(tree), levels };
   });
-
-  const rows = useMemo(() => {
-    if (!data) return [];
-    const needle = q.trim().toLowerCase();
-    return data.docs.filter((d) =>
-      (!org || d.organisationId === org) && (!onlyIncomplete || !d.isComplete) &&
-      (!needle || [d.cote, d.title, d.series, ...Object.values(d.metadata).map(String)].some((v) => v?.toLowerCase().includes(needle))));
-  }, [data, q, org, onlyIncomplete]);
+  // One page of folders, searched and filtered by the API: fast whatever the number of folders.
+  const list = useLoad(() => {
+    const p = new URLSearchParams({ page: String(page), pageSize: String(PAGE_SIZE) });
+    if (term) p.set("q", term);
+    if (org) p.set("organisationId", org);
+    if (onlyIncomplete) p.set("incomplete", "true");
+    return get<Paged<Doc>>(`/documents?${p}`);
+  }, [page, term, org, onlyIncomplete]);
 
   if (loading && !data) return <div className="page"><Loading /></div>;
   if (!data) return <div className="page"><ErrorBox error={error} /></div>;
+  const rows = list.data?.items ?? [];
+  const total = list.data?.total ?? 0;
+  const pages = Math.max(1, Math.ceil(total / PAGE_SIZE));
   const color = orgColors(data.orgs);
   const typeName = new Map(data.types.map((t) => [t.id, t.name]));
   const nodeById = new Map(data.nodes.map((n) => [n.id, n]));
@@ -47,7 +62,23 @@ export default function Folders() {
           <p className="eyebrow">Archives physiques</p>
           <h1 className="title">Dossiers</h1>
         </div>
-        {writer && <button className="btn primary" onClick={() => setParams({ nouveau: "1" })}>Nouveau dossier</button>}
+        <div className="actions">
+          {/* Exports the whole filtered list (all pages), not only the page on screen. */}
+          <button className="btn" disabled={exporting || !total} title="Toute la liste filtrée, pas seulement cette page" onClick={async () => {
+            setExporting(true); setExportError(null);
+            try {
+              const p = new URLSearchParams();
+              if (term) p.set("q", term);
+              if (org) p.set("organisationId", org);
+              if (onlyIncomplete) p.set("incomplete", "true");
+              const all = await get<Doc[]>(`/documents?${p}`);
+              await exportFolders(all, { orgs: data.orgs, types: data.types, nodes: data.nodes });
+            } catch (e: any) { setExportError(e.message); } finally { setExporting(false); }
+          }}><Icon name="download" size={17} /> {exporting ? "Export…" : "Exporter (Excel)"}</button>
+          {writer && <button className="btn" onClick={() => setImporting(true)}><Icon name="upload" size={17} /> Importer (Excel)</button>}
+          {writer && <button className="btn primary" onClick={() => setParams({ nouveau: "1" })}>Nouveau dossier</button>}
+        </div>
+      {exportError && <div style={{ marginBottom: 12 }}><ErrorBox error={exportError} /></div>}
       </div>
 
       <div className="actions" style={{ marginBottom: 16, gap: 12 }}>
@@ -60,11 +91,12 @@ export default function Folders() {
         <label className="s13" style={{ display: "inline-flex", alignItems: "center", gap: 8 }}>
           <input type="checkbox" checked={onlyIncomplete} onChange={(e) => setOnlyIncomplete(e.target.checked)} /> Incomplets seulement
         </label>
-        <span className="s13 muted" style={{ marginLeft: "auto" }}>{plural(rows.length, "dossier")}</span>
+        <span className="s13 muted" style={{ marginLeft: "auto" }}>{list.loading && !list.data ? "…" : plural(total, "dossier")}</span>
       </div>
 
-      <section className="card flush">
-        {rows.length === 0 ? <div className="empty">Aucun dossier ne correspond.</div> : (
+      {list.error && <ErrorBox error={list.error} />}
+      <section className="card flush" style={{ opacity: list.loading && list.data ? 0.6 : 1, transition: "opacity .15s" }}>
+        {list.loading && !list.data ? <Loading /> : rows.length === 0 ? <div className="empty">Aucun dossier ne correspond.</div> : (
           <div className="scroll-x">
             <table className="t">
               <thead><tr><th>Cote</th><th>Titre</th><th>Société</th><th>Type</th><th>Boîte</th><th>Pièces</th><th>Statut</th></tr></thead>
@@ -91,7 +123,21 @@ export default function Folders() {
             </table>
           </div>
         )}
+        {total > PAGE_SIZE && (
+          <nav className="pager" aria-label="Pages de résultats">
+            <span className="s13 muted">{(page - 1) * PAGE_SIZE + 1}–{Math.min(page * PAGE_SIZE, total)} sur {total}</span>
+            <div className="pager-btns">
+              <button className="btn sm" disabled={page <= 1} onClick={() => setPage(page - 1)}>‹ Précédente</button>
+              {pageNumbers(page, pages).map((n, i) => n === 0
+                ? <span key={"gap" + i} className="pager-gap">…</span>
+                : <button key={n} className={"btn sm" + (n === page ? " primary" : "")} aria-current={n === page ? "page" : undefined} onClick={() => setPage(n)}>{n}</button>)}
+              <button className="btn sm" disabled={page >= pages} onClick={() => setPage(page + 1)}>Suivante ›</button>
+            </div>
+          </nav>
+        )}
       </section>
+
+      {importing && <ImportDialog kind="dossiers" onClose={() => setImporting(false)} onDone={() => list.reload()} />}
 
       {creating && (
         <NewFolderModal orgs={data.orgs.filter((o) => o.status === "active")} types={data.types} nodes={data.nodes} levels={data.levels}
@@ -100,6 +146,15 @@ export default function Folders() {
       )}
     </div>
   );
+}
+
+const PAGE_SIZE = 50;
+
+/** 1 … 4 5 [6] 7 8 … 20 — 0 stands for a gap. */
+function pageNumbers(page: number, pages: number): number[] {
+  const set = new Set([1, pages, page - 2, page - 1, page, page + 1, page + 2].filter((n) => n >= 1 && n <= pages));
+  const sorted = [...set].sort((a, b) => a - b);
+  return sorted.flatMap((n, i) => (i && n - sorted[i - 1] > 1 ? [0, n] : [n]));
 }
 
 function NewFolderModal({ orgs, types, nodes, levels, onClose, onDone }: {

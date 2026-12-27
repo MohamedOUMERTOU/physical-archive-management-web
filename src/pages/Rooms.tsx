@@ -2,7 +2,8 @@ import { useMemo, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { Doc, DocType, get, LevelType, Organisation, post, TreeNode } from "../api";
 import { canWrite, useAuth } from "../auth";
-import { Chip, ErrorBox, Field, FormModal, Loading } from "../components/ui";
+import { Chip, ErrorBox, Field, FormModal, Icon, Loading } from "../components/ui";
+import { exportBoxes } from "../exports";
 import { flatten, orgColors, plural, useLoad } from "../lib";
 import { FloorPlan, resolveLayout } from "../components/FloorPlan";
 import { Box3D, BoxSpine, Cabinet, CabinetRow } from "../components/Furniture";
@@ -107,7 +108,8 @@ export default function Rooms() {
   let stored = 0, free = 0, full = 0, matches = 0;
   const cards = shelves.map(({ s, title }) => {
     const boxes = s.children.filter((c) => live(c) && isHolder(c)).sort(byCote);
-    const cap = s.capacity ?? boxes.length;
+    // no capacity entered = unknown size: never "nearly full", no free places counted
+    const cap = s.capacity ?? 0;
     stored += boxes.length;
     free += Math.max(0, cap - boxes.length);
     const nearly = cap > 0 && boxes.length / cap >= NEARLY;
@@ -141,6 +143,10 @@ export default function Rooms() {
               {rooms.map((r) => <option key={r.id} value={r.id}>{r.label || r.cote}</option>)}
             </select>
           )}
+          <button type="button" className="btn" title="Toutes les boîtes, avec leur emplacement et leur nombre de dossiers"
+            onClick={() => exportBoxes(flatten(data!.tree), data!.levels, data!.orgs, data!.docs).catch((e) => alert(e.message))}>
+            <Icon name="download" size={17} /> Inventaire des boîtes
+          </button>
           <label htmlFor="q" className="s13 muted">Rechercher</label>
           <input id="q" type="search" className="input" style={{ width: 280, maxWidth: "100%" }} value={q} onChange={(e) => setQ(e.target.value)}
             placeholder="Cote, société ou référence…" />
@@ -245,6 +251,8 @@ export default function Rooms() {
               <div className="actions" style={{ marginTop: 16 }}>
                 {writer && <button type="button" className="btn primary" onClick={() => setMoving(true)}>Déplacer la boîte</button>}
                 {sel.qrCode && <Link className="btn" to={`/scan/${encodeURIComponent(sel.qrCode)}`}>Scanner</Link>}
+                {sel.kind === "standard" && <Link className="btn" to={`/etiquettes?ids=${sel.id}`} target="_blank"><Icon name="printer" size={16} /> Étiquette</Link>}
+                <Link className="btn" to={`/boites/${sel.id}/contenu`} target="_blank"><Icon name="printer" size={16} /> Contenu</Link>
                 {writer && (sel.status === "active" || sel.status === "damaged") && <Link className="btn" to={`/incidents?signaler=box:${sel.id}`}>Signaler un incident</Link>}
                 <button type="button" className="btn" onClick={() => setSelId(null)}>Fermer</button>
               </div>

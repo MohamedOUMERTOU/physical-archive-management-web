@@ -1,4 +1,5 @@
 import { FormEvent, ReactNode, useState } from "react";
+import { notify } from "../components/toast";
 import { Link } from "react-router-dom";
 import { Access, AccessLevel, ArchiveRequest, del, DocType, get, LevelType, Organisation, post, Role, TreeNode, UserRow } from "../api";
 import { useAuth } from "../auth";
@@ -137,7 +138,7 @@ const OPEN_REQ = ["pending", "approved", "delivered"];
 function Restitutions({ orgs, restitutions, orgName, reload }: {
   orgs: Organisation[]; restitutions: ArchiveRequest[]; orgName: (id: string) => string; reload: () => Promise<void>;
 }) {
-  const [notice, setNotice] = useState<string | null>(null);
+  const setNotice = notify;
   const [error, setError] = useState<string | null>(null);
   const [handing, setHanding] = useState<ArchiveRequest | null>(null);
   const busyOrgs = new Set(restitutions.filter((r) => OPEN_REQ.includes(r.status)).map((r) => r.organisationId));
@@ -148,7 +149,7 @@ function Restitutions({ orgs, restitutions, orgName, reload }: {
   };
   return (
     <Section id="restitutions" title="Restitutions" hint="Une société qui quitte le cabinet récupère toutes ses boîtes et ses dossiers. Leur historique reste consultable.">
-      {(notice || error) && <div style={{ padding: "0 18px 12px" }}>{notice && <div className="notice" role="status">{notice}</div>}<ErrorBox error={error} /></div>}
+      {error && <div style={{ padding: "0 18px 12px" }}><ErrorBox error={error} /></div>}
       <Table head={["Société", "Demandée le", "Statut", ""]} empty="Aucune restitution." rows={restitutions.map((r) => {
         const st = REQUEST_STATUS[r.status] ?? { label: r.status, bg: "#F1F5F9", fg: "#475569" };
         return [

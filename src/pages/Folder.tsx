@@ -1,9 +1,10 @@
 import { useState } from "react";
+import { notify } from "../components/toast";
 import { Link, useParams } from "react-router-dom";
 import { ClassNode, DocCard, DocTypeFull, get, LevelType, Organisation, Piece, post, TreeNode } from "../api";
 import { flattenPlan } from "./Classification";
 import { canWrite, useAuth } from "../auth";
-import { Chip, ErrorBox, Field, FormModal, Loading } from "../components/ui";
+import { Chip, ErrorBox, Field, FormModal, Icon, Loading } from "../components/ui";
 import { BoxSpine, Cabinet, CabinetRow, FolderArt } from "../components/Furniture";
 import { DOC_STATUS, EVENT_LABEL, FINAL_ACTION, flatten, fmtDate, fmtDateTime, orgColors, PIECE_STATUS, useLoad } from "../lib";
 
@@ -28,7 +29,7 @@ export default function Folder() {
   const { user } = useAuth();
   const writer = canWrite(user);
   const [dialog, setDialog] = useState<Dialog | null>(null);
-  const [notice, setNotice] = useState<string | null>(null);
+  const setNotice = notify;
   const [actionError, setActionError] = useState<string | null>(null);
 
   const { data, error, loading, reload } = useLoad(async () => {
@@ -92,6 +93,7 @@ export default function Folder() {
             {doc.isComplete ? <Chip bg="#DCFCE7" fg="#166534">Complet</Chip> : <Chip bg="#FEF3C7" fg="#92400E">Incomplet</Chip>}
             {doc.status !== "in_place" && <Chip bg={st.bg} fg={st.fg}>{st.label}</Chip>}
             {doc.legalHold && <Chip bg="#E0E7FF" fg="#3730A3">Gelé</Chip>}
+            <Link to={`/dossiers/${doc.id}/imprimer`} target="_blank" className="btn sm" style={{ marginLeft: "auto" }}><Icon name="printer" size={16} /> Fiche et historique</Link>
           </div>
           <h1 className="title" style={{ margin: 0 }}>{doc.title || `Dossier ${doc.cote}`}</h1>
           <p style={{ margin: "6px 0 0", fontSize: 14, color: "#475569" }}>
@@ -108,7 +110,6 @@ export default function Folder() {
         )}
       </div>
 
-      {notice && <div className="notice" role="status" style={{ marginBottom: 16 }}>{notice}</div>}
       {actionError && <div style={{ marginBottom: 16 }}><ErrorBox error={actionError} /></div>}
 
       <div className="stats" style={{ gap: 12, marginBottom: 20 }}>

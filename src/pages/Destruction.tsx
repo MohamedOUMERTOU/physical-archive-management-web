@@ -1,8 +1,9 @@
 import { useState } from "react";
+import { notify } from "../components/toast";
 import { Link } from "react-router-dom";
 import { Batch, BatchDetail, BatchItem, get, Organisation, post } from "../api";
 import { canWrite, useAuth } from "../auth";
-import { Chip, ErrorBox, Field, FormModal, Loading } from "../components/ui";
+import { Chip, ErrorBox, Field, FormModal, Icon, Loading } from "../components/ui";
 import { BATCH_STATUS, DOC_STATUS, fmtDate, orgColors, plural, useLoad } from "../lib";
 
 const OPEN = ["proposed", "approved_internal", "approved_client"];
@@ -17,7 +18,7 @@ export default function Destruction() {
   const admin = user?.role === "admin";
   const [selId, setSelId] = useState<string | null>(null);
   const [proposing, setProposing] = useState(false);
-  const [notice, setNotice] = useState<string | null>(null);
+  const setNotice = notify;
 
   const list = useLoad(async () => {
     const [batches, orgs] = await Promise.all([get<Batch[]>("/destruction-batches"), get<Organisation[]>("/organisations")]);
@@ -42,7 +43,6 @@ export default function Destruction() {
         </div>
         {writer && <button className="btn primary" onClick={() => setProposing(true)}>Préparer un lot</button>}
       </div>
-      {notice && <div className="notice" role="status" style={{ marginBottom: 16 }}>{notice}</div>}
 
       <div className="row">
         <section className="card flush side" style={{ maxWidth: 460, flexBasis: 400 }}>
@@ -114,14 +114,21 @@ function BatchView({ batch, orgName, writer, admin, onChanged }: {
               {plural(kept.length, "dossier")} à détruire{batch.items.length > kept.length ? `, ${plural(batch.items.length - kept.length, "exclu")}` : ""}.
             </p>
           </div>
+          <div className="actions">
+            {batch.status !== "cancelled" && (
+              <Link className="btn" to={`/destruction/${batch.id}/imprimer`} target="_blank" rel="noopener">
+                <Icon name="printer" size={17} /> {batch.status === "executed" ? "Procès-verbal" : "Bordereau d'élimination"}
+              </Link>
+            )}
           {admin && (
-            <div className="actions">
+            <>
               {batch.status === "proposed" && <button className="btn primary" onClick={approve}>Approuver (cabinet)</button>}
               {batch.status === "approved_internal" && <button className="btn primary" onClick={() => setModal("client")}>Enregistrer l'accord de la société</button>}
               {batch.status === "approved_client" && <button className="btn blue" onClick={() => setModal("execute")}>Exécuter la destruction</button>}
               {open && <button className="btn" onClick={() => setModal("cancel")}>Annuler le lot</button>}
-            </div>
+            </>
           )}
+          </div>
         </div>
         <ErrorBox error={error} />
         {batch.status === "approved_client" && notHere.length > 0 && (

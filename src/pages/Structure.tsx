@@ -1,10 +1,12 @@
 import { useState } from "react";
+import { notify } from "../components/toast";
 import { Link } from "react-router-dom";
 import { del, Doc, get, LevelType, Organisation, patch, post, TreeNode } from "../api";
 import { useAuth } from "../auth";
-import { Chip, ErrorBox, Field, FormModal, IconAction, IconSlot, Loading } from "../components/ui";
-import { orgColors, plural, useLoad } from "../lib";
+import { Chip, ErrorBox, Field, FormModal, Icon, IconAction, IconSlot, Loading } from "../components/ui";
+import { flatten, orgColors, plural, useLoad } from "../lib";
 import { LevelIcon, levelKind } from "../components/levelIcon";
+import ImportDialog from "../components/ImportDialog";
 
 /** Ready-made level sets: the cabinet admin picks the one that looks like the archive, then adjusts. */
 const PRESETS: { label: string; levels: string[] }[] = [
@@ -19,6 +21,14 @@ const byCote = (a: TreeNode, b: TreeNode) => a.cote.localeCompare(b.cote, "fr", 
 /** "Étagère" → "E", "Armoire" → "A": the letter used in generated cotes (S1-E01, S1-A02…). */
 const initial = (name: string) => name.normalize("NFD").replace(/[̀-ͯ]/g, "").charAt(0).toUpperCase() || "X";
 const pad = (n: number) => String(n).padStart(2, "0");
+const escapeRe = (t: string) => t.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+/** Next number after the highest one already used as `<prefix><number>` anywhere in the archive (cotes are unique). */
+const nextFree = (prefix: string, cotes: Set<string>) => {
+  const re = new RegExp(`^${escapeRe(prefix)}(\\d+)$`, "i");
+  let max = 0;
+  for (const c of cotes) { const m = re.exec(c); if (m) max = Math.max(max, Number(m[1])); }
+  return max + 1;
+};
 
 type Dialog =
   | { kind: "add"; parent: TreeNode | null; transit?: boolean }
@@ -33,9 +43,10 @@ type Dialog =
 export default function Structure() {
   const { user } = useAuth();
   const [dialog, setDialog] = useState<Dialog | null>(null);
-  const [notice, setNotice] = useState<string | null>(null);
+  const setNotice = notify;
   const [error, setError] = useState<string | null>(null);
   const [open, setOpen] = useState<Set<string>>(new Set());
+  const [importing, setImporting] = useState(false);
 
   const { data, error: loadError, loading, reload } = useLoad(async () => {
     const [levels, tree, orgs, docs] = await Promise.all([
@@ -79,7 +90,6 @@ export default function Structure() {
           </p>
         </div>
       </div>
-      {notice && <div className="notice" role="status" style={{ marginBottom: 16 }}>{notice}</div>}
       <ErrorBox error={error} />
 
       {/* ---------- 1. levels ---------- */}
@@ -119,6 +129,8 @@ export default function Structure() {
             <div className="actions">
               <button className="btn primary sm" onClick={() => setDialog({ kind: "add", parent: null })}>+ Nouvelle salle</button>
               {transits.length === 0 && <button className="btn sm" onClick={() => setDialog({ kind: "add", parent: null, transit: true })}>+ Bureau d'ordre</button>}
+              <button className="btn sm" onClick={() => setImporting(true)}><Icon name="upload" size={16} /> Importer des boîtes</button>
+              <Link className="btn sm" to="/etiquettes" target="_blank"><Icon name="printer" size={16} /> Étiquettes</Link>
             </div>
           )}
         </div>
@@ -139,8 +151,12 @@ export default function Structure() {
       </p>
 
       {dialog?.kind === "add" && <AddPlaces parent={dialog.parent} transit={dialog.transit} levels={levels} levelById={levelById}
-        orgs={orgs.filter((o) => o.status === "active")} rootCount={rooms.length} onClose={() => setDialog(null)}
-        onDone={(msg, parentId) => { if (parentId) setOpen(new Set(open).add(parentId)); done(msg); }} />}
+        orgs={orgs.filter((o) => o.status === "active")} cotes={new Set(flatten(tree).map((n) => n.cote.toUpperCase()))} onClose={() => setDialog(null)}
+        onDone={(msg, parentId) => {
+          // show what was just added: open the parent (a room is open when it is NOT in the set)
+          if (parentId) { const s = new Set(open); tree.some((r) => r.id === parentId) ? s.delete(parentId) : s.add(parentId); setOpen(s); }
+          done(msg);
+        }} />}
       {dialog?.kind === "edit" && <EditPlace node={dialog.node} isHolder={!!levelById.get(dialog.node.levelTypeId)?.canHoldDocuments}
         onClose={() => setDialog(null)} onDone={done} />}
       {dialog?.kind === "delete" && (
@@ -149,6 +165,7 @@ export default function Structure() {
           onSubmit={async () => { await del(`/nodes/${dialog.node.id}`); done(`${dialog.node.cote} supprimé.`); }} />
       )}
       {dialog?.kind === "renameLevel" && <RenameLevel level={dialog.level} onClose={() => setDialog(null)} onDone={done} />}
+      {importing && <ImportDialog kind="boites" onClose={() => setImporting(false)} onDone={() => reload()} />}
     </div>
   );
 }
@@ -162,19 +179,24 @@ function NodeRow({ node, depth, levelById, levels, open, toggle, folders, orgNam
   const holderChildren = children.filter((c) => levelById.get(c.levelTypeId)?.canHoldDocuments || c.kind === "virtual");
   const placeChildren = children.filter((c) => !holderChildren.includes(c));
   const canAdd = node.kind === "standard" && !level?.canHoldDocuments && levels.some((l) => l.depth > (level?.depth ?? 0));
-  const expanded = open.has(node.id) || depth === 0;
+  // rooms start open, everything below starts closed; a click flips either
+  const expanded = depth === 0 ? !open.has(node.id) : open.has(node.id);
   const used = children.length;
+  const canToggle = children.length > 0;
 
   return (
-    <div role="treeitem" aria-expanded={placeChildren.length ? expanded : undefined}>
+    <div role="treeitem" aria-expanded={canToggle ? expanded : undefined}>
       <div style={{ display: "flex", alignItems: "center", gap: 10, padding: "10px 18px", paddingLeft: 18 + depth * 28, borderTop: "1px solid #E2E8F0", flexWrap: "wrap" }}>
-        <button type="button" className="icon-btn" style={{ width: 28, height: 28, visibility: placeChildren.length && depth > 0 ? "visible" : "hidden" }}
+        <button type="button" className="icon-btn" style={{ width: 28, height: 28, visibility: canToggle ? "visible" : "hidden" }}
           aria-label={expanded ? "Replier" : "Déplier"} onClick={() => toggle(node.id)}>{expanded ? "▾" : "▸"}</button>
         <LevelIcon kind={levelKind(level, node)} size={30} />
         <Chip bg={node.kind === "transit" ? "#FEF3C7" : "#F1F5F9"} fg={node.kind === "transit" ? "#92400E" : "#334155"}>
           {node.kind === "transit" ? "Bureau d'ordre" : level?.name ?? "?"}
         </Chip>
-        <span style={{ fontWeight: depth === 0 ? 600 : 500 }}>{node.label || node.cote}</span>
+        {canToggle
+          ? <button type="button" className="tree-name" title={expanded ? "Replier" : `Voir le contenu de ${node.label || node.cote}`}
+              style={{ fontWeight: depth === 0 ? 600 : 500 }} onClick={() => toggle(node.id)}>{node.label || node.cote}</button>
+          : <span style={{ fontWeight: depth === 0 ? 600 : 500 }}>{node.label || node.cote}</span>}
         <span className="mono small muted">{node.cote}</span>
         {node.status !== "active" && <Chip bg="#FEE2E2" fg="#991B1B">{node.status}</Chip>}
         <span className="s13 muted">
@@ -183,6 +205,7 @@ function NodeRow({ node, depth, levelById, levels, open, toggle, folders, orgNam
         </span>
         <span style={{ marginLeft: "auto" }} className="icon-actions">
           {depth === 0 && node.kind === "standard" ? <IconAction icon="floorplan" tip="Plan de la salle" to={`/salles/${node.id}/plan`} /> : <IconSlot />}
+          {node.kind === "standard" ? <IconAction icon="printer" tip={`Étiquettes de ${node.label || node.cote}${children.length ? " et de son contenu" : ""}`} to={`/etiquettes?depuis=${node.id}`} newTab /> : <IconSlot />}
           {canAdd ? <IconAction icon="plus" tone="add" tip={`Ajouter dans ${node.label || node.cote}`} onClick={() => onAction({ kind: "add", parent: node })} /> : <IconSlot />}
           <IconAction icon="edit" tone="edit" tip={`Modifier ${node.label || node.cote}`} onClick={() => onAction({ kind: "edit", node })} />
           {children.length === 0 ? <IconAction icon="trash" tone="danger" tip={`Supprimer ${node.label || node.cote}`} onClick={() => onAction({ kind: "delete", node })} /> : <IconSlot />}
@@ -194,6 +217,12 @@ function NodeRow({ node, depth, levelById, levels, open, toggle, folders, orgNam
             <span key={b.id} className="mono small" title={`${orgName(b.organisationId)} · ${plural(folders.get(b.id) ?? 0, "dossier")}`}
               style={{ display: "inline-flex", alignItems: "center", gap: 6, padding: "3px 8px 3px 4px", border: "1px solid #E2E8F0", borderRadius: 6, background: b.kind === "virtual" ? "#F5F3FF" : "#F8FAFC" }}>
               <LevelIcon kind={b.kind === "virtual" ? "virtual" : "box"} size={20} />{b.cote}{b.label ? ` · ${b.label}` : ""}
+              {b.kind === "standard" && (
+                <Link className="box-label-print" to={`/etiquettes?ids=${b.id}`} target="_blank" rel="noopener"
+                  title={`Imprimer l'étiquette de ${b.cote}`} aria-label={`Imprimer l'étiquette de ${b.cote}`}>
+                  <Icon name="printer" size={14} />
+                </Link>
+              )}
             </span>
           ))}
         </div>
@@ -233,8 +262,8 @@ function AddLevel({ levels, hasHolder, onDone, onError }: { levels: LevelType[];
 }
 
 /** Adds one or several places at once: 5 shelves in a cabinet, 12 boxes on a shelf… with generated cotes. */
-function AddPlaces({ parent, transit, levels, levelById, orgs, rootCount, onClose, onDone }: {
-  parent: TreeNode | null; transit?: boolean; levels: LevelType[]; levelById: Map<string, LevelType>; orgs: Organisation[]; rootCount: number;
+function AddPlaces({ parent, transit, levels, levelById, orgs, cotes, onClose, onDone }: {
+  parent: TreeNode | null; transit?: boolean; levels: LevelType[]; levelById: Map<string, LevelType>; orgs: Organisation[]; cotes: Set<string>;
   onClose: () => void; onDone: (msg: string, parentId?: string) => void;
 }) {
   const parentDepth = parent ? levelById.get(parent.levelTypeId)?.depth ?? 0 : -1;
@@ -242,10 +271,9 @@ function AddPlaces({ parent, transit, levels, levelById, orgs, rootCount, onClos
   const [levelId, setLevelId] = useState(choices[0]?.id ?? "");
   const level = levelById.get(levelId);
   const isHolder = !!level?.canHoldDocuments;
-  const siblings = parent ? parent.children.filter((c) => c.levelTypeId === levelId).length : rootCount;
   const defaultPrefix = (l?: LevelType) => (transit ? "BO" : parent ? `${parent.cote}-${initial(l?.name ?? "")}` : initial(l?.name ?? "S"));
   const [f, setF] = useState({
-    count: "1", start: String(siblings + 1), prefix: defaultPrefix(level), label: transit ? "Bureau d'ordre" : level?.name ?? "",
+    count: "1", start: String(nextFree(defaultPrefix(level), cotes)), prefix: defaultPrefix(level), label: transit ? "Bureau d'ordre" : level?.name ?? "",
     capacity: "", orgId: orgs[0]?.id ?? "", virtual: false,
   });
   const count = Math.max(1, Math.min(50, Number(f.count) || 1));
@@ -255,12 +283,16 @@ function AddPlaces({ parent, transit, levels, levelById, orgs, rootCount, onClos
     label: transit ? f.label : `${f.label} ${start + i}`,
   }));
   const where = parent ? (parent.label || parent.cote) : "l'archive";
+  // Cotes are unique in the whole archive: say which ones are taken before anything is created.
+  const taken = items.filter((it) => cotes.has(it.cote.toUpperCase())).map((it) => it.cote);
+  const free = nextFree(f.prefix, cotes);
 
   return (
     <FormModal title={transit ? "Nouveau bureau d'ordre" : parent ? `Ajouter dans ${where}` : "Nouvelle salle"}
       submitLabel={count > 1 ? `Créer ${count} ${level?.name.toLowerCase() ?? ""}s` : "Créer"} onClose={onClose}
       intro={transit ? "Le bureau d'ordre reçoit les pièces avant leur classement dans les boîtes." : isHolder ? "Chaque boîte reçoit un code QR pour son étiquette." : undefined}
       onSubmit={async () => {
+        if (taken.length) throw new Error(`Déjà utilisé : ${taken.join(", ")}. Numérotez à partir de ${free}.`);
         let made = 0;
         try {
           for (const it of items) {
@@ -283,7 +315,7 @@ function AddPlaces({ parent, transit, levels, levelById, orgs, rootCount, onClos
           <select className="input" value={levelId} onChange={(e) => {
             const l = levelById.get(e.target.value);
             setLevelId(e.target.value);
-            setF({ ...f, prefix: defaultPrefix(l), label: l?.name ?? "", start: String((parent?.children.filter((c) => c.levelTypeId === e.target.value).length ?? 0) + 1) });
+            setF({ ...f, prefix: defaultPrefix(l), label: l?.name ?? "", start: String(nextFree(defaultPrefix(l), cotes)) });
           }}>
             {choices.map((l) => <option key={l.id} value={l.id}>{l.name}{l.canHoldDocuments ? " (reçoit les dossiers)" : ""}</option>)}
           </select>
@@ -293,8 +325,14 @@ function AddPlaces({ parent, transit, levels, levelById, orgs, rootCount, onClos
         <div className="form-grid">
           <Field label="Combien ?"><input className="input" type="number" min={1} max={50} value={f.count} onChange={(e) => setF({ ...f, count: e.target.value })} /></Field>
           <Field label="Numéroter à partir de"><input className="input" type="number" min={1} value={f.start} onChange={(e) => setF({ ...f, start: e.target.value })} /></Field>
-          <Field label="Début de la cote"><input className="input mono" required value={f.prefix} onChange={(e) => setF({ ...f, prefix: e.target.value })} /></Field>
+          <Field label="Début de la cote"><input className="input mono" required value={f.prefix} onChange={(e) => setF({ ...f, prefix: e.target.value, start: String(nextFree(e.target.value, cotes)) })} /></Field>
           <Field label="Nom"><input className="input" required value={f.label} onChange={(e) => setF({ ...f, label: e.target.value })} /></Field>
+          {taken.length > 0 && (
+            <div className="error full" role="alert" style={{ display: "flex", gap: 10, alignItems: "center", flexWrap: "wrap" }}>
+              <span>Déjà utilisé : <b className="mono">{taken.join(", ")}</b>. Chaque cote doit être unique dans l'archive.</span>
+              <button type="button" className="btn sm" onClick={() => setF({ ...f, start: String(free) })}>Numéroter à partir de {free}</button>
+            </div>
+          )}
           {!isHolder && <Field label="Capacité (facultatif)" className="full"><input className="input" type="number" min={1} value={f.capacity} onChange={(e) => setF({ ...f, capacity: e.target.value })} placeholder="Nombre de places dedans, pour suivre le remplissage" /></Field>}
           {isHolder && (
             <>

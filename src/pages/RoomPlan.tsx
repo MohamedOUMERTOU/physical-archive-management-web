@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import { notify } from "../components/toast";
 import { Link, useParams } from "react-router-dom";
 import { get, LevelType, patch, post, TreeNode } from "../api";
 import { useAuth } from "../auth";
@@ -38,7 +39,7 @@ export default function RoomPlan() {
   const { user } = useAuth();
   const [layout, setLayout] = useState<Map<string, NodeLayout>>(new Map());
   const [sel, setSel] = useState<string | null>(null);
-  const [notice, setNotice] = useState<string | null>(null);
+  const setNotice = notify;
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
@@ -115,7 +116,6 @@ export default function RoomPlan() {
           <button className="btn primary" disabled={!changed.length || busy} onClick={save}>{changed.length ? `Enregistrer le plan (${plural(changed.length, "meuble")})` : "Plan enregistré"}</button>
         </div>
       </div>
-      {notice && <div className="notice" role="status" style={{ marginBottom: 16 }}>{notice}</div>}
       <ErrorBox error={error} />
 
       {items.length === 0 ? (

@@ -1,4 +1,5 @@
 import { StrictMode } from "react";
+import { Toaster } from "./components/toast";
 import { createRoot } from "react-dom/client";
 import { BrowserRouter, Navigate, Outlet, Route, Routes, useLocation } from "react-router-dom";
 import { AuthProvider, useAuth } from "./auth";
@@ -16,6 +17,10 @@ import Recolement from "./pages/Recolement";
 import RoomPlan from "./pages/RoomPlan";
 import Rooms from "./pages/Rooms";
 import Scan from "./pages/Scan";
+import DestructionPrint from "./pages/DestructionPrint";
+import Labels from "./pages/Labels";
+import FolderPrint from "./pages/FolderPrint";
+import BoxContents from "./pages/BoxContents";
 import Structure from "./pages/Structure";
 import "./styles.css";
 
@@ -37,6 +42,10 @@ createRoot(document.getElementById("root")!).render(
           <Route element={<RequireAuth />}>
             <Route path="/scan" element={<Scan />} />
             <Route path="/scan/:qr" element={<Scan />} />
+            <Route path="/destruction/:id/imprimer" element={<DestructionPrint />} />
+            <Route path="/etiquettes" element={<Labels />} />
+            <Route path="/dossiers/:id/imprimer" element={<FolderPrint />} />
+            <Route path="/boites/:id/contenu" element={<BoxContents />} />
             <Route element={<Layout />}>
               <Route index element={<Dashboard />} />
               <Route path="/salles" element={<Rooms />} />
@@ -55,6 +64,7 @@ createRoot(document.getElementById("root")!).render(
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
       </BrowserRouter>
+      <Toaster />
     </AuthProvider>
   </StrictMode>,
 );

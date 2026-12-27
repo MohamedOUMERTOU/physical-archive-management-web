@@ -28,6 +28,7 @@ export type Piece = {
 export type DocEvent = {
   id: string; action: string; actorId: string | null; fromNodeId: string | null; toNodeId: string | null;
   pieceId: string | null; requestId: string | null; details: Record<string, unknown>; occurredAt: string;
+  actorName?: string | null; // who did it (null for system events)
 };
 export type DocCard = Doc & { location: { id: string; cote: string; label: string | null }[]; pieces: Piece[]; history: DocEvent[] };
 export type FieldType = "text" | "number" | "date" | "boolean" | "select" | "multiselect";
@@ -130,4 +131,31 @@ export type CheckOutcome = {
 export type CampaignReport = {
   campaign: string; totals: Partial<Record<CheckResult, number>>;
   lines: { result: CheckResult; place: string; scannedCode: string | null; note: string | null; checkedAt: string }[];
+};
+
+// ---------- Lot 1: pagination, global search, imports, printed documents ----------
+export type Paged<T> = { items: T[]; total: number; page: number; pageSize: number };
+export type SearchPlace = {
+  id: string; cote: string; label: string | null; qrCode: string | null; kind: ArchiveNode["kind"]; status: NodeStatus;
+  organisationId: string | null; level: string; holdsFolders: boolean;
+};
+export type SearchFolder = { id: string; cote: string; title: string | null; series: string | null; number: number | null; organisationId: string; status: DocStatus; nodeId: string };
+export type SearchResult = { query: string; places: SearchPlace[]; folders: SearchFolder[] };
+export type ImportLine = { row: number; cote: string; errors: string[] };
+export type ImportMode = "all" | "valid";
+export type ImportReport = { total: number; valid: number; created: number; dryRun: boolean; mode?: ImportMode; lines: ImportLine[] };
+export type PrintBatchItem = BatchItem & { series: string | null; number: number | null; documentDate: string | null; documentType: string; boxCote: string };
+export type PrintBatch = Batch & {
+  organisationName: string | null; proposedByName: string | null; approvedByName: string | null; executedByName: string | null;
+  items: PrintBatchItem[];
+};
+
+// ---------- alerts (header bell) ----------
+export type AlertLoan = { requestId: string; documentId: string; cote: string; title: string | null; dueAt: string; requestedByName: string | null; organisationName: string };
+export type AlertRetention = { organisationId: string; organisationName: string; count: number; oldest: string };
+export type AlertRequest = { requestId: string; type: string; documentId: string | null; cote: string | null; requestedAt: string; requestedByName: string | null };
+export type AlertBatch = { batchId: string; status: "proposed" | "approved_internal" | "approved_client"; proposedAt: string; organisationName: string; count: number };
+export type Alerts = {
+  overdueLoans: AlertLoan[]; dueSoonLoans: AlertLoan[]; retention: AlertRetention[];
+  pendingRequests: AlertRequest[]; batches: AlertBatch[]; total: number; dueSoonDays: number;
 };

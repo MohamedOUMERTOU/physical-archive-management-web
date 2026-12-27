@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { notify } from "../components/toast";
 import { Link, useSearchParams } from "react-router-dom";
 import { Doc, get, Incident, LevelType, Organisation, post, TreeNode } from "../api";
 import { canWrite, useAuth } from "../auth";
@@ -13,7 +14,7 @@ export default function Incidents() {
   const writer = canWrite(user);
   const [params, setParams] = useSearchParams();
   const [showAll, setShowAll] = useState(false);
-  const [notice, setNotice] = useState<string | null>(null);
+  const setNotice = notify;
   const [resolving, setResolving] = useState<Incident | null>(null);
   const [error, setError] = useState<string | null>(null);
   const reporting = params.get("signaler") !== null;
@@ -50,7 +51,6 @@ export default function Incidents() {
         </div>
         <button className="btn primary" onClick={() => setParams({ signaler: "" })}>Signaler un incident</button>
       </div>
-      {notice && <div className="notice" role="status" style={{ marginBottom: 16 }}>{notice}</div>}
       <ErrorBox error={error} />
 
       <div className="tabs" role="tablist" style={{ maxWidth: 360 }}>
