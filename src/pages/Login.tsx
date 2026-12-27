@@ -2,7 +2,7 @@ import { FormEvent, useState } from "react";
 import { Navigate, useNavigate } from "react-router-dom";
 import { post } from "../api";
 import { useAuth } from "../auth";
-import { ErrorBox, Field } from "../components/ui";
+import { ErrorBox, Field, Icon } from "../components/ui";
 
 /** Login, or first-time creation of a cabinet (tenant) and its admin. */
 export default function Login() {
@@ -36,8 +36,8 @@ export default function Login() {
   return (
     <div className="auth">
       <form className="card" onSubmit={submit}>
-        <div className="brand" style={{ fontSize: 24, color: "var(--ink)", marginBottom: 8 }}><span className="brand-logo" aria-hidden="true" />Archives</div>
-        <p className="muted s13" style={{ margin: "0 0 18px" }}>Gestion des archives physiques</p>
+        <div className="brand"><span className="brand-logo" aria-hidden="true"><Icon name="folders" size={18} /></span>Archives</div>
+        <h1 className="title">Gestion des archives physiques</h1>
         <div className="tabs" role="tablist">
           <button type="button" role="tab" aria-selected={mode === "login"} onClick={() => setMode("login")}>Se connecter</button>
           <button type="button" role="tab" aria-selected={mode === "setup"} onClick={() => setMode("setup")}>Créer un cabinet</button>

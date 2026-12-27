@@ -48,7 +48,6 @@ export default function Admin() {
     <div className="page">
       <div className="page-head">
         <div>
-          <p className="eyebrow">Paramétrage du cabinet · {user.tenantName}</p>
           <h1 className="title">Sociétés et utilisateurs</h1>
         </div>
       </div>
@@ -61,7 +60,7 @@ export default function Admin() {
             <Table head={["Nom", "Type", "Statut"]} empty="Aucune société." rows={orgs.map((o) => [
               <span style={{ display: "inline-flex", alignItems: "center", gap: 8 }}><span className="dot" style={{ width: 12, height: 12, background: color(o.id).color }} />{o.name}</span>,
               o.isInternal ? "Interne" : "Cliente",
-              o.status === "left" ? <Chip bg="#E2E8F0" fg="#334155">Partie</Chip> : <Chip bg="#DCFCE7" fg="#166534">Active</Chip>,
+              o.status === "left" ? <Chip bg="var(--line)" fg="var(--ink-2)">Partie</Chip> : <Chip bg="#DCFCE7" fg="#166534">Active</Chip>,
             ])} />
             <InlineForm submit="Ajouter la société" onSubmit={async (v) => { await post("/organisations", { name: v.name, isInternal: v.internal === "on" }); await reload(); }}>
               <input name="name" className="input" required placeholder="Nom de la société" aria-label="Nom de la société" style={{ flex: "1 1 220px" }} />
@@ -117,8 +116,8 @@ export default function Admin() {
           <ol className="timeline">
             {steps.map((s, i) => (
               <li key={i}>
-                <span className="tdot" style={{ background: s.done ? "#16A34A" : "#CBD5E1" }} />
-                <div><div style={{ fontWeight: 500, textDecoration: s.done ? "line-through" : undefined, color: s.done ? "#64748B" : undefined }}>{i + 1}. {s.label}</div><div className="small">{s.where}</div></div>
+                <span className="tdot" style={{ background: s.done ? "#16A34A" : "var(--line-strong)" }} />
+                <div><div style={{ fontWeight: 500, textDecoration: s.done ? "line-through" : undefined, color: s.done ? "var(--faint)" : undefined }}>{i + 1}. {s.label}</div><div className="small">{s.where}</div></div>
               </li>
             ))}
           </ol>
@@ -151,7 +150,7 @@ function Restitutions({ orgs, restitutions, orgName, reload }: {
     <Section id="restitutions" title="Restitutions" hint="Une société qui quitte le cabinet récupère toutes ses boîtes et ses dossiers. Leur historique reste consultable.">
       {error && <div style={{ padding: "0 18px 12px" }}><ErrorBox error={error} /></div>}
       <Table head={["Société", "Demandée le", "Statut", ""]} empty="Aucune restitution." rows={restitutions.map((r) => {
-        const st = REQUEST_STATUS[r.status] ?? { label: r.status, bg: "#F1F5F9", fg: "#475569" };
+        const st = REQUEST_STATUS[r.status] ?? { label: r.status, bg: "var(--tint)", fg: "var(--muted)" };
         return [
           orgName(r.organisationId ?? ""), fmtDate(r.requestedAt), <Chip bg={st.bg} fg={st.fg}>{st.label}</Chip>,
           <div className="actions" style={{ justifyContent: "flex-end" }}>
@@ -215,7 +214,7 @@ function InlineForm({ submit, onSubmit, children }: { submit: string; onSubmit: 
     try { await onSubmit(values); form.reset(); } catch (err: any) { setError(err.message); } finally { setBusy(false); }
   };
   return (
-    <form onSubmit={handle} style={{ borderTop: "1px solid #E2E8F0", background: "#F8FAFC", padding: "12px 18px" }}>
+    <form onSubmit={handle} style={{ borderTop: "1px solid var(--line)", background: "var(--soft)", padding: "12px 18px" }}>
       <div className="actions" style={{ gap: 10 }}>{children}<button className="btn primary" disabled={busy}>{busy ? "…" : submit}</button></div>
       {error && <div style={{ marginTop: 10 }}><ErrorBox error={error} /></div>}
     </form>

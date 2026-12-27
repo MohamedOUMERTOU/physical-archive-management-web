@@ -7,6 +7,7 @@ import { Chip, ErrorBox, Field, FormModal, Icon, IconAction, IconSlot, Loading }
 import { flatten, orgColors, plural, useLoad } from "../lib";
 import { LevelIcon, levelKind } from "../components/levelIcon";
 import ImportDialog from "../components/ImportDialog";
+import { ActionMenu } from "../components/shared/action-menu";
 
 /** Ready-made level sets: the cabinet admin picks the one that looks like the archive, then adjusts. */
 const PRESETS: { label: string; levels: string[] }[] = [
@@ -83,7 +84,6 @@ export default function Structure() {
     <div className="page">
       <div className="page-head">
         <div>
-          <p className="eyebrow">Paramétrage du cabinet · {user.tenantName}</p>
           <h1 className="title">Structure de l'archive</h1>
           <p className="muted" style={{ margin: "6px 0 0", fontSize: 14, maxWidth: 720, lineHeight: 1.5 }}>
             Décrivez votre archive telle qu'elle est : d'abord les niveaux de rangement, du plus grand au plus petit, puis vos salles et ce qu'elles contiennent.
@@ -120,22 +120,25 @@ export default function Structure() {
 
       {/* ---------- 2. places ---------- */}
       <section className="card flush">
-        <div className="card-head">
+        <div className="card-head" style={{ flexWrap: "nowrap" }}>
           <div>
             <h2>2. Salles et emplacements</h2>
             <p className="s13 muted" style={{ margin: "2px 0 0" }}>Ajoutez dans chaque salle ses armoires, étagères ou rayonnages, puis les boîtes. Plusieurs d'un coup si besoin.</p>
           </div>
           {levels.length > 0 && (
-            <div className="actions">
-              <button className="btn primary sm" onClick={() => setDialog({ kind: "add", parent: null })}>+ Nouvelle salle</button>
-              {transits.length === 0 && <button className="btn sm" onClick={() => setDialog({ kind: "add", parent: null, transit: true })}>+ Bureau d'ordre</button>}
-              <button className="btn sm" onClick={() => setImporting(true)}><Icon name="upload" size={16} /> Importer des boîtes</button>
-              <Link className="btn sm" to="/etiquettes" target="_blank"><Icon name="printer" size={16} /> Étiquettes</Link>
-            </div>
+            <ActionMenu label="Actions sur les salles et emplacements" className="self-start" actions={[
+              { label: "Nouvelle salle", icon: "plus", iconClass: "text-green-700", onSelect: () => setDialog({ kind: "add", parent: null }) },
+              transits.length === 0 && { label: "Nouveau bureau d'ordre", icon: "plus", iconClass: "text-green-700", onSelect: () => setDialog({ kind: "add", parent: null, transit: true }) },
+              { label: "Importer des boîtes", icon: "upload", iconClass: "text-primary", onSelect: () => setImporting(true) },
+              { label: "Imprimer les étiquettes", icon: "printer", to: "/etiquettes", newTab: true },
+            ]} />
           )}
         </div>
         {levels.length === 0 ? <div className="empty">Choisissez d'abord vos niveaux.</div> : rooms.length + transits.length === 0 ? (
-          <div className="empty">Aucune salle. Commencez par « Nouvelle salle ».</div>
+          <div className="empty">
+            <p style={{ margin: "0 0 12px" }}>Aucune salle pour le moment.</p>
+            <button type="button" className="btn primary" onClick={() => setDialog({ kind: "add", parent: null })}>+ Nouvelle salle</button>
+          </div>
         ) : (
           <div role="tree" aria-label="Structure de l'archive">
             {[...rooms, ...transits].map((n) => (
@@ -186,11 +189,11 @@ function NodeRow({ node, depth, levelById, levels, open, toggle, folders, orgNam
 
   return (
     <div role="treeitem" aria-expanded={canToggle ? expanded : undefined}>
-      <div style={{ display: "flex", alignItems: "center", gap: 10, padding: "10px 18px", paddingLeft: 18 + depth * 28, borderTop: "1px solid #E2E8F0", flexWrap: "wrap" }}>
+      <div style={{ display: "flex", alignItems: "center", gap: 10, padding: "10px 18px", paddingLeft: 18 + depth * 28, borderTop: "1px solid var(--line)", flexWrap: "wrap" }}>
         <button type="button" className="icon-btn" style={{ width: 28, height: 28, visibility: canToggle ? "visible" : "hidden" }}
           aria-label={expanded ? "Replier" : "Déplier"} onClick={() => toggle(node.id)}>{expanded ? "▾" : "▸"}</button>
         <LevelIcon kind={levelKind(level, node)} size={30} />
-        <Chip bg={node.kind === "transit" ? "#FEF3C7" : "#F1F5F9"} fg={node.kind === "transit" ? "#92400E" : "#334155"}>
+        <Chip bg={node.kind === "transit" ? "#FEF3C7" : "var(--tint)"} fg={node.kind === "transit" ? "#92400E" : "var(--ink-2)"}>
           {node.kind === "transit" ? "Bureau d'ordre" : level?.name ?? "?"}
         </Chip>
         {canToggle
@@ -215,7 +218,7 @@ function NodeRow({ node, depth, levelById, levels, open, toggle, folders, orgNam
         <div style={{ padding: "0 18px 10px", paddingLeft: 18 + (depth + 1) * 28 + 38, display: "flex", flexWrap: "wrap", gap: 6 }}>
           {holderChildren.map((b) => (
             <span key={b.id} className="mono small" title={`${orgName(b.organisationId)} · ${plural(folders.get(b.id) ?? 0, "dossier")}`}
-              style={{ display: "inline-flex", alignItems: "center", gap: 6, padding: "3px 8px 3px 4px", border: "1px solid #E2E8F0", borderRadius: 6, background: b.kind === "virtual" ? "#F5F3FF" : "#F8FAFC" }}>
+              style={{ display: "inline-flex", alignItems: "center", gap: 6, padding: "3px 8px 3px 4px", border: "1px solid var(--line)", borderRadius: 6, background: b.kind === "virtual" ? "#F5F3FF" : "var(--soft)" }}>
               <LevelIcon kind={b.kind === "virtual" ? "virtual" : "box"} size={20} />{b.cote}{b.label ? ` · ${b.label}` : ""}
               {b.kind === "standard" && (
                 <Link className="box-label-print" to={`/etiquettes?ids=${b.id}`} target="_blank" rel="noopener"
@@ -241,7 +244,7 @@ function AddLevel({ levels, hasHolder, onDone, onError }: { levels: LevelType[];
   const [before, setBefore] = useState(holder?.id ?? "");
   const [holds, setHolds] = useState(false);
   return (
-    <form className="actions" style={{ gap: 10, borderTop: "1px solid #E2E8F0", paddingTop: 14 }}
+    <form className="actions" style={{ gap: 10, borderTop: "1px solid var(--line)", paddingTop: 14 }}
       onSubmit={async (e) => {
         e.preventDefault();
         try {
@@ -383,7 +386,7 @@ function RenameLevel({ level, onClose, onDone }: { level: LevelType; onClose: ()
       intro="Le nouveau nom s'applique à toutes les places de ce niveau."
       onSubmit={async () => { await patch(`/level-types/${level.id}`, { name }); onDone(`Niveau renommé en « ${name} ».`); }}>
       <Field label="Nom"><input className="input" required value={name} onChange={(e) => setName(e.target.value)} /></Field>
-      <div className="s13 muted" style={{ borderTop: "1px solid #E2E8F0", paddingTop: 12 }}>
+      <div className="s13 muted" style={{ borderTop: "1px solid var(--line)", paddingTop: 12 }}>
         Ajouté par erreur ?{" "}
         <button type="button" className="btn sm" onClick={async () => {
           try { await del(`/level-types/${level.id}`); onClose(); onDone(`Niveau « ${level.name} » supprimé.`); } catch (e: any) { setErr(e.message); }

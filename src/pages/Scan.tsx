@@ -28,7 +28,7 @@ function ScanInput() {
   return (
     <div className="phone">
       <header className="phone-head">
-        <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}><Back /><span className="s13" style={{ color: "#CBD5E1" }}>Scanner une boîte</span><span style={{ width: 44 }} /></div>
+        <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}><Back /><span className="s13" style={{ color: "var(--accent-soft)" }}>Scanner une boîte</span><span style={{ width: 44 }} /></div>
         <div style={{ fontFamily: "var(--display)", fontSize: 24, fontWeight: 600, marginTop: 6 }}>Quelle boîte ?</div>
       </header>
       <form className="phone-body" onSubmit={submit}>
@@ -85,7 +85,7 @@ function ScannedBox({ qr }: { qr: string }) {
         <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}><Back /><span className="s13" style={{ color: "#BBF7D0", fontWeight: 600 }}>✓ Boîte reconnue</span><span style={{ width: 44 }} /></div>
         <div style={{ display: "flex", justifyContent: "center", margin: "6px 0 4px" }}><Box3D color={c.color} cote={box.cote.split("-").slice(-2).join("-")} caption={c.name} /></div>
         <div className="mono" style={{ fontSize: 24, fontWeight: 600, marginTop: 6 }}>{box.cote}</div>
-        <div style={{ display: "flex", alignItems: "center", gap: 8, marginTop: 8, fontSize: 13, color: "#CBD5E1", flexWrap: "wrap" }}>
+        <div style={{ display: "flex", alignItems: "center", gap: 8, marginTop: 8, fontSize: 13, color: "var(--accent-soft)", flexWrap: "wrap" }}>
           <Chip bg={c.bg} fg={c.fg}>{c.name}</Chip>
           {place} · {plural(folders.length, "dossier")}
           {box.status !== "active" && <Chip bg="#FEE2E2" fg="#991B1B">{box.status === "lost" ? "Perdue" : box.status}</Chip>}

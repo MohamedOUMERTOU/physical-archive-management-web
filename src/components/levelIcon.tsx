@@ -42,7 +42,7 @@ const ART: Record<LevelKind, ReactNode> = {
   </>,
   box: <>
     <span style={abs({ left: 9, top: 2, width: 14, height: 28, borderRadius: 2, background: kraft, boxShadow: "inset 0 0 0 1px rgba(70,45,15,.3), 0 2px 0 rgba(0,0,0,.2)" })} />
-    <span style={abs({ left: 11, top: 5, width: 10, height: 3, borderRadius: 1, background: "#1D4ED8" })} />
+    <span style={abs({ left: 11, top: 5, width: 10, height: 3, borderRadius: 1, background: "var(--accent)" })} />
     <span style={abs({ left: 11, top: 10, width: 10, height: 9, borderRadius: 1, background: "#FFFDF6" })} />
     <span style={abs({ left: 13, top: 23, width: 6, height: 3, borderRadius: 9, background: "#3B2A17" })} />
   </>,

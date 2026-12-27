@@ -1,8 +1,10 @@
 import { StrictMode } from "react";
 import { Toaster } from "./components/toast";
+import { TooltipProvider } from "./components/ui/tooltip";
 import { createRoot } from "react-dom/client";
 import { BrowserRouter, Navigate, Outlet, Route, Routes, useLocation } from "react-router-dom";
 import { AuthProvider, useAuth } from "./auth";
+import { useStyle } from "./style";
 import { Layout, Loading } from "./components/ui";
 import Admin from "./pages/Admin";
 import Classification from "./pages/Classification";
@@ -22,12 +24,13 @@ import Labels from "./pages/Labels";
 import FolderPrint from "./pages/FolderPrint";
 import BoxContents from "./pages/BoxContents";
 import Structure from "./pages/Structure";
-import "./styles.css";
+import "./index.css";
 
 /** Every page but /login needs a signed-in user. */
 function RequireAuth() {
   const { user, loading } = useAuth();
   const location = useLocation();
+  useStyle(user?.id); // every page, scan and print previews included
   if (loading) return <Loading />;
   if (!user) return <Navigate to="/login" replace state={{ from: location }} />;
   return <Outlet />;
@@ -35,6 +38,7 @@ function RequireAuth() {
 
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
+    <TooltipProvider delayDuration={150}>
     <AuthProvider>
       <BrowserRouter>
         <Routes>
@@ -66,5 +70,6 @@ createRoot(document.getElementById("root")!).render(
       </BrowserRouter>
       <Toaster />
     </AuthProvider>
+    </TooltipProvider>
   </StrictMode>,
 );

@@ -37,7 +37,6 @@ export default function Classification() {
     <div className="page">
       <div className="page-head">
         <div>
-          <p className="eyebrow">Paramètres</p>
           <h1 className="title">Plan de classement</h1>
           <p className="muted" style={{ margin: "6px 0 0", fontSize: 14, maxWidth: 680, lineHeight: 1.5 }}>
             Un plan par société. Il dit de quoi parle un dossier ; le plan des salles dit où il est rangé.

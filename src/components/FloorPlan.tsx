@@ -110,8 +110,8 @@ export function FloorPlan({ items, layout, selectedId, onSelect, onSlide, scale 
           <div aria-hidden="true" style={{ position: "absolute", left: 22, bottom: -10, width: 70, height: 10, background: "#F8FAFC" }} />
           <div aria-hidden="true" style={{ position: "absolute", left: 22, bottom: 0, width: 70, height: 70, borderTopRightRadius: 70, borderTop: "1.5px dashed #94A3B8", borderRight: "1.5px dashed #94A3B8" }} />
           <span style={{ position: "absolute", left: 30, bottom: 8, fontSize: 11, color: "#64748B" }}>Porte</span>
-          <div aria-hidden="true" style={{ position: "absolute", left: 150, top: 150, width: W - 300, height: 200, border: "1.5px dashed #93C5FD", borderRadius: 10, background: "rgba(219,234,254,.35)" }} />
-          <span aria-hidden="true" style={{ position: "absolute", left: 160, top: 156, fontSize: 11, fontWeight: 600, color: "#1D4ED8" }}>CENTRE</span>
+          <div aria-hidden="true" style={{ position: "absolute", left: 150, top: 150, width: W - 300, height: 200, border: "1.5px dashed var(--accent-mid)", borderRadius: 10, background: "color-mix(in srgb, var(--accent-soft) 35%, transparent)" }} />
+          <span aria-hidden="true" style={{ position: "absolute", left: 160, top: 156, fontSize: 11, fontWeight: 600, color: "var(--accent)" }}>CENTRE</span>
           {items.map((it) => {
             const l = layout.get(it.id);
             if (!l) return null;
@@ -126,9 +126,9 @@ export function FloorPlan({ items, layout, selectedId, onSelect, onSlide, scale 
                 style={{
                   position: "absolute", left: g.x, top: g.y, width: g.w, height: g.h, padding: 0, borderRadius: 3, touchAction: "none",
                   cursor: onSlide ? (on ? "grab" : "pointer") : "pointer", display: "flex", alignItems: "center", justifyContent: "center",
-                  background: on ? "linear-gradient(135deg, #DBEAFE, #93C5FD)" : "linear-gradient(135deg, #F1F5F9, #CBD5E1)",
-                  border: on ? "2px solid #1D4ED8" : "1px solid #94A3B8", color: on ? "#1E3A8A" : "#334155",
-                  boxShadow: `${on ? "0 0 0 5px rgba(37,99,235,.18)" : "0 3px 6px rgba(15,23,42,.2)"}, ${g.front} ${on ? "#1D4ED8" : "#475569"}`,
+                  background: on ? "linear-gradient(135deg, var(--accent-soft), var(--accent-mid))" : "linear-gradient(135deg, #F1F5F9, #CBD5E1)",
+                  border: on ? "2px solid var(--accent)" : "1px solid #94A3B8", color: on ? "var(--accent-dark)" : "#334155",
+                  boxShadow: `${on ? "0 0 0 5px color-mix(in srgb, var(--accent) 18%, transparent)" : "0 3px 6px rgba(15,23,42,.2)"}, ${g.front} ${on ? "var(--accent)" : "#475569"}`,
                 }}>
                 <span className="mono" style={{ fontSize: 11, fontWeight: 600, writingMode: g.vertical ? "vertical-rl" : undefined, overflow: "hidden", whiteSpace: "nowrap", maxWidth: g.vertical ? undefined : g.w - 8, maxHeight: g.vertical ? g.h - 8 : undefined }}>{it.code}</span>
                 {it.fill !== null && (

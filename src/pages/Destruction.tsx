@@ -37,7 +37,6 @@ export default function Destruction() {
     <div className="page">
       <div className="page-head">
         <div>
-          <p className="eyebrow">Fin de conservation</p>
           <h1 className="title">Destruction</h1>
           <p className="muted" style={{ margin: "6px 0 0", fontSize: 14 }}>Un lot n'est détruit qu'après l'accord du cabinet, puis celui de la société propriétaire.</p>
         </div>
@@ -55,7 +54,7 @@ export default function Destruction() {
                   const c = color(b.organisationId), st = BATCH_STATUS[b.status];
                   return (
                     <tr key={b.id} className="clickable" onClick={() => setSelId(b.id)} aria-selected={b.id === current}
-                      style={b.id === current ? { background: "#EFF6FF" } : undefined}>
+                      style={b.id === current ? { background: "var(--accent-tint)" } : undefined}>
                       <td><Chip bg={c.bg} fg={c.fg}>{c.name}</Chip></td>
                       <td>{fmtDate(b.proposedAt)}</td>
                       <td><Chip bg={st.bg} fg={st.fg}>{st.label}</Chip></td>
@@ -140,9 +139,9 @@ function BatchView({ batch, orgName, writer, admin, onChanged }: {
         <ol className="timeline" style={{ marginTop: 14 }}>
           {steps.map((s) => (
             <li key={s.label}>
-              <span className="tdot" style={{ background: s.done ? (batch.status === "cancelled" ? "#94A3B8" : "#16A34A") : "#CBD5E1" }} />
+              <span className="tdot" style={{ background: s.done ? (batch.status === "cancelled" ? "var(--grey)" : "#16A34A") : "var(--line-strong)" }} />
               <div>
-                <div style={{ fontWeight: 500, color: s.done ? undefined : "#64748B" }}>{s.label}</div>
+                <div style={{ fontWeight: 500, color: s.done ? undefined : "var(--faint)" }}>{s.label}</div>
                 <div className="small muted">{s.when ? fmtDate(s.when) : "À venir"}{s.extra ? ` · ${s.extra}` : ""}</div>
               </div>
             </li>

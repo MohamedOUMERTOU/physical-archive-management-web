@@ -48,7 +48,6 @@ export default function Recolement() {
     <div className="page">
       <div className="page-head">
         <div>
-          <p className="eyebrow">Archives physiques</p>
           <h1 className="title">Récolement</h1>
           <p className="muted" style={{ margin: "6px 0 0", fontSize: 14, maxWidth: 680, lineHeight: 1.5 }}>
             Une boîte ou un dossier absent est marqué manquant et un incident s'ouvre. S'il réapparaît lors d'un contrôle suivant, il est remis en place.

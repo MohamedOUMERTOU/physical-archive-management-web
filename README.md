@@ -2,7 +2,7 @@
 
 Front end of the physical archive API (`../archive-api`), built from the "Vue salle d'archives" mockup.
 
-Stack: **React 19** · **Vite** · **TypeScript** · React Router. No UI library: the styles in `src/styles.css` copy the mockup's colours, fonts and sizes.
+Stack: **React 19** · **Vite** · **TypeScript** · React Router · **Tailwind CSS 4** · **shadcn/ui**. The original styles in `src/styles.css` stay until every page has moved to Tailwind.
 
 ## Run it
 
@@ -44,7 +44,11 @@ Screens other than the five mockup boards follow the same styles; they are not i
 - `src/api.ts`: fetch wrapper (JWT from localStorage, `/api` prefix proxied by Vite) and the API's types.
 - `src/auth.tsx`: login state; `canWrite()` mirrors the API's `@CanWrite()` (admin, archivist).
 - `src/lib.ts`: data-loading hook, one colour per organisation, French labels for statuses and events.
-- `src/components/ui.tsx`: navigation, modal form (shows the API's refusal message), chips, switch.
+- `src/index.css`: design tokens (`bg-primary`, `text-muted-foreground`, `bg-success-soft`…) and the order of the style layers. Tailwind classes win over `src/styles.css`.
+- `src/components/ui/`: shadcn/ui components, set to the app's sizes and colours. Add one with `npx shadcn@latest add <name>`.
+- `src/components/shared/`: the app's own components built on them: `Modal`, `FormModal` (shows the API's refusal message), `Field`, `Switch`, `IconAction`, `ActionMenu` (three-dots list), `PageHeader`, and the states `Loading`, `LoadingRows`, `EmptyState`, `ErrorBox`, `SuccessBox`.
+- `src/style.ts`: the two looks, "Clair" and "Menu sombre", chosen by each person in the account menu and kept in their browser. Their variables are at the top of `src/styles.css`; printed pages never change.
+- `src/components/ui.tsx`: app frame and header; also re-exports the shared components, so pages import everything from here.
 - The API enforces every rule; the UI only hides buttons a role cannot use.
 
 ## Limits

@@ -17,7 +17,7 @@ const REQUEST_STATUS: Record<string, { label: string; bg: string; fg: string }> 
   pending: { label: "En attente", bg: "#FEF3C7", fg: "#92400E" }, approved: { label: "Approuvée", bg: "#DBEAFE", fg: "#1E40AF" },
   delivered: { label: "En cours", bg: "#DBEAFE", fg: "#1E40AF" }, returned: { label: "Rendu", bg: "#DCFCE7", fg: "#166534" },
   closed: { label: "Terminée", bg: "#DCFCE7", fg: "#166534" }, rejected: { label: "Refusée", bg: "#FEE2E2", fg: "#991B1B" },
-  cancelled: { label: "Annulée", bg: "#E2E8F0", fg: "#334155" },
+  cancelled: { label: "Annulée", bg: "var(--line)", fg: "var(--ink-2)" },
 };
 
 type Dialog =
@@ -96,7 +96,7 @@ export default function Folder() {
             <Link to={`/dossiers/${doc.id}/imprimer`} target="_blank" className="btn sm" style={{ marginLeft: "auto" }}><Icon name="printer" size={16} /> Fiche et historique</Link>
           </div>
           <h1 className="title" style={{ margin: 0 }}>{doc.title || `Dossier ${doc.cote}`}</h1>
-          <p style={{ margin: "6px 0 0", fontSize: 14, color: "#475569" }}>
+          <p style={{ margin: "6px 0 0", fontSize: 14, color: "var(--muted)" }}>
             {type.fields.filter((f) => doc.metadata[f.key] !== undefined).slice(0, 3).map((f) => fmtValue(doc.metadata[f.key])).join(" · ") || type.name}
           </p>
         </div>
@@ -112,11 +112,11 @@ export default function Folder() {
 
       {actionError && <div style={{ marginBottom: 16 }}><ErrorBox error={actionError} /></div>}
 
-      <div className="stats" style={{ gap: 12, marginBottom: 20 }}>
+      <div className="stats" style={{ marginBottom: 20 }}>
         <div className="stat" style={{ padding: "14px 16px", display: "flex", gap: 14, alignItems: "center" }}>
           <Cabinet style={{ width: 84, flex: "none", padding: 5 }}>
-            <CabinetRow>{[0, 1, 2, 3].map((i) => <BoxSpine key={i} small color="#94A3B8" />)}</CabinetRow>
-            <CabinetRow>{[0, 1].map((i) => <BoxSpine key={i} small color="#94A3B8" />)}<span style={{ outline: "2px solid #60A5FA", outlineOffset: 1, borderRadius: 2, display: "inline-flex" }}><BoxSpine small color={org.color} /></span></CabinetRow>
+            <CabinetRow>{[0, 1, 2, 3].map((i) => <BoxSpine key={i} small color="var(--grey)" />)}</CabinetRow>
+            <CabinetRow>{[0, 1].map((i) => <BoxSpine key={i} small color="var(--grey)" />)}<span style={{ outline: "2px solid var(--ring)", outlineOffset: 1, borderRadius: 2, display: "inline-flex" }}><BoxSpine small color={org.color} /></span></CabinetRow>
           </Cabinet>
           <div style={{ minWidth: 0 }}>
             <div className="k small">Où est ce dossier ?</div>
@@ -152,7 +152,7 @@ export default function Folder() {
           <section className="card flush">
             <div className="card-head">
               <h2>Pièces du dossier</h2>
-              <div className="actions small" style={{ gap: 12, color: "#334155" }}>
+              <div className="actions small" style={{ gap: 12, color: "var(--ink-2)" }}>
                 {Object.values(PIECE_STATUS).map((s) => (
                   <span key={s.label} style={{ display: "inline-flex", alignItems: "center", gap: 5 }}>
                     <span style={{ width: 10, height: 10, borderRadius: "50%", background: s.dot }} />{s.label}
@@ -170,9 +170,9 @@ export default function Folder() {
                       const s = PIECE_STATUS[p.status];
                       return (
                         <tr key={p.id}>
-                          <th scope="row">{p.label}<div className="small" style={{ color: "#64748B", fontWeight: 400 }}>{requiredLabel(p)}</div></th>
+                          <th scope="row">{p.label}<div className="small" style={{ color: "var(--faint)", fontWeight: 400 }}>{requiredLabel(p)}</div></th>
                           <td><Chip bg={s.bg} fg={s.fg}>{s.label}</Chip></td>
-                          <td className="s13" style={{ color: "#334155" }}>{pieceDetail(p)}</td>
+                          <td className="s13" style={{ color: "var(--ink-2)" }}>{pieceDetail(p)}</td>
                           <td>
                             {writer && active && p.status === "missing" && (
                               <button className="btn sm" onClick={() => run(() => post(`/documents/${doc.id}/pieces/${p.id}/receive`, { heldAtNodeId: transit?.id }),
@@ -191,7 +191,7 @@ export default function Folder() {
           </section>
 
           <section className="card">
-            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 14 }}>
+            <div style={{ display: "flex", flexWrap: "wrap", gap: 10, justifyContent: "space-between", alignItems: "center", marginBottom: 14 }}>
               <h2>Métadonnées</h2>
               <div className="actions">
                 {writer && (doc.status === "in_place" || doc.status === "damaged") && <Link className="btn sm" to={`/incidents?signaler=doc:${doc.id}`}>Signaler un incident</Link>}
@@ -216,12 +216,12 @@ export default function Folder() {
                   <thead><tr><th>Type</th><th>Statut</th><th>Détail</th><th>Action</th></tr></thead>
                   <tbody>
                     {requests.map((r) => {
-                      const s = REQUEST_STATUS[r.status] ?? { label: r.status, bg: "#E2E8F0", fg: "#334155" };
+                      const s = REQUEST_STATUS[r.status] ?? { label: r.status, bg: "var(--line)", fg: "var(--ink-2)" };
                       return (
                         <tr key={r.id}>
                           <th scope="row">{REQUEST_TYPE[r.type] ?? r.type}</th>
                           <td><Chip bg={s.bg} fg={s.fg}>{s.label}</Chip></td>
-                          <td className="s13" style={{ color: "#334155" }}>
+                          <td className="s13" style={{ color: "var(--ink-2)" }}>
                             Demandée le {fmtDate(r.requestedAt)}
                             {r.visitorName && ` · ${r.visitorName}`}{r.dueAt && ` · retour prévu le ${fmtDate(r.dueAt)}`}
                             {r.consultedFrom && ` · ${fmtDateTime(r.consultedFrom)}${r.consultedUntil ? ` – ${fmtDateTime(r.consultedUntil)}` : ""}`}
@@ -252,7 +252,7 @@ export default function Folder() {
           <h2 style={{ marginBottom: 14 }}>Historique</h2>
           <ol className="timeline">
             {doc.history.map((e) => {
-              const ev = EVENT_LABEL[e.action] ?? { label: e.action, color: "#94A3B8" };
+              const ev = EVENT_LABEL[e.action] ?? { label: e.action, color: "var(--grey)" };
               const bits = [fmtDateTime(e.occurredAt)];
               if (e.pieceId) bits.unshift(pieceLabel.get(e.pieceId) ?? "pièce");
               if (e.action === "moved") bits.push(`${nodeCote(e.fromNodeId)} → ${nodeCote(e.toNodeId)}`);

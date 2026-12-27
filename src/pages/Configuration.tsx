@@ -2,7 +2,7 @@ import { ReactNode, useEffect, useId, useState } from "react";
 import { notify } from "../components/toast";
 import { del, Doc, DocTypeFull, FieldType, get, patch, post } from "../api";
 import { useAuth } from "../auth";
-import { ErrorBox, Field, FormModal, IconAction, IconSlot, Loading, Switch } from "../components/ui";
+import { ErrorBox, Field, FormModal, IconAction, IconActionBlocked, Loading, Switch } from "../components/ui";
 import { FINAL_ACTION, plural, useLoad } from "../lib";
 
 const FIELD_TYPE: Record<FieldType, string> = { text: "Texte", number: "Nombre", date: "Date", boolean: "Oui / non", select: "Liste", multiselect: "Liste (plusieurs)" };
@@ -35,7 +35,6 @@ export default function Configuration() {
     <div className="page stack" style={{ paddingTop: 24 }}>
       <div className="page-head" style={{ marginBottom: 0 }}>
         <div>
-          <p className="eyebrow">Paramétrage du cabinet</p>
           <h1 className="title">Types de dossiers</h1>
           <p className="muted" style={{ margin: "6px 0 0", fontSize: 14 }}>Pour chaque type : les champs à saisir, les pièces attendues et la durée de conservation.</p>
         </div>
@@ -63,7 +62,7 @@ export default function Configuration() {
                           <IconAction icon="edit" tone="edit" tip={`Modifier ${t.name}`} onClick={() => { setSelected(t.id); setEditingId(t.id); }} />
                           {n === 0
                             ? <IconAction icon="trash" tone="danger" tip={`Supprimer ${t.name}`} onClick={() => setDeleting(t)} />
-                            : <span title={`Utilisé par ${plural(n, "dossier")} : ne peut pas être supprimé`}><IconSlot /></span>}
+                            : <IconActionBlocked icon="trash" reason={`« ${t.name} » est utilisé par ${plural(n, "dossier")} : il ne peut pas être supprimé.`} />}
                         </span></td>
                       )}
                     </tr>
@@ -162,7 +161,7 @@ function TypeView({ type, used, onEdit }: { type: DocTypeFull; used: number; onE
                     <th scope="row">{f.label}</th>
                     <td className="mono s13 muted">{f.key}</td>
                     <td>{FIELD_TYPE[f.dataType]}{f.options?.length ? ` : ${f.options.slice(0, 3).join(", ")}${f.options.length > 3 ? "…" : ""}` : ""}</td>
-                    <td style={f.required ? { color: "#166534", fontWeight: 500 } : { color: "#475569" }}>{f.required ? "Oui" : "Non"}</td>
+                    <td style={f.required ? { color: "#166534", fontWeight: 500 } : { color: "var(--muted)" }}>{f.required ? "Oui" : "Non"}</td>
                     <td>{f.searchable ? "Oui" : "Non"}</td>
                   </tr>
                 ))}
@@ -177,9 +176,9 @@ function TypeView({ type, used, onEdit }: { type: DocTypeFull; used: number; onE
         <div className="stack" style={{ gap: 8 }}>
           {type.requiredPieces.length === 0 && <span className="muted s13">Aucune pièce attendue.</span>}
           {type.requiredPieces.map((p) => (
-            <div key={p.id} style={{ display: "flex", alignItems: "center", gap: 12, padding: "10px 12px", border: "1px solid #E2E8F0", borderRadius: 8 }}>
+            <div key={p.id} style={{ display: "flex", alignItems: "center", gap: 12, padding: "10px 12px", border: "1px solid var(--line)", borderRadius: 8 }}>
               <span style={{ flex: 1, fontSize: 14 }}>{p.label}</span>
-              <span className="s13" style={{ color: p.mandatory ? "#1E40AF" : "#475569", fontWeight: 500 }}>{p.mandatory ? "Obligatoire" : "Facultative"}</span>
+              <span className="s13" style={{ color: p.mandatory ? "var(--accent-dark)" : "var(--muted)", fontWeight: 500 }}>{p.mandatory ? "Obligatoire" : "Facultative"}</span>
             </div>
           ))}
         </div>
@@ -277,7 +276,7 @@ function TypeEditor({ initial, used = 0, onSaved, onCancel, inline = false }: { 
                 <tr key={i}>
                   <td><input className="input" aria-label="Libellé" value={f.label} onChange={(e) => setField(i, { label: e.target.value })} placeholder="Nom de l'élève" /></td>
                   <td><input className="input mono" aria-label="Clé" value={f.key || slugKey(f.label)} readOnly={!!f.id} title={f.id ? "La clé d'un champ existant ne change pas" : undefined}
-                    style={f.id ? { background: "#F8FAFC", color: "#475569" } : undefined} onChange={(e) => setField(i, { key: e.target.value })} /></td>
+                    style={f.id ? { background: "var(--soft)", color: "var(--muted)" } : undefined} onChange={(e) => setField(i, { key: e.target.value })} /></td>
                   <td>
                     <select className="input" aria-label="Type" value={f.dataType} disabled={!!f.id} onChange={(e) => setField(i, { dataType: e.target.value as FieldType })}>
                       {Object.entries(FIELD_TYPE).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
@@ -299,7 +298,7 @@ function TypeEditor({ initial, used = 0, onSaved, onCancel, inline = false }: { 
         <p className="s13 muted" style={{ margin: "0 0 12px" }}>Un dossier est complet quand toutes les pièces obligatoires sont classées.</p>
         <div className="stack" style={{ gap: 8 }}>
           {pieces.map((p, i) => (
-            <div key={i} style={{ display: "flex", alignItems: "center", gap: 12, padding: "0 12px", border: "1px solid #E2E8F0", borderRadius: 8 }}>
+            <div key={i} style={{ display: "flex", alignItems: "center", gap: 12, padding: "0 12px", border: "1px solid var(--line)", borderRadius: 8 }}>
               <span style={{ flex: 1, fontSize: 14 }}>{p.label}</span>
               <Switch on={p.mandatory} label={`${p.label} obligatoire`} onText="Obligatoire" offText="Facultative"
                 onToggle={() => setPieces(pieces.map((x, j) => (j === i ? { ...x, mandatory: !x.mandatory } : x)))} />

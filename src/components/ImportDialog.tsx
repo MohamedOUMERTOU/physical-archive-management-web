@@ -1,8 +1,8 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { ApiError, DocType, DocTypeFull, get, ImportMode, ImportReport, LevelType, Organisation, post, TreeNode } from "../api";
 import { downloadRejected, downloadTemplate, ImportKind, ParsedFile, readImportFile } from "../excel";
 import { flatten, useLoad } from "../lib";
-import { ErrorBox, Icon, Loading } from "./ui";
+import { ErrorBox, Icon, Loading, Modal } from "./ui";
 
 const WORDS: Record<ImportKind, { title: string; one: string; many: string; route: string }> = {
   dossiers: { title: "Importer des dossiers", one: "dossier", many: "dossiers", route: "/documents/import" },
@@ -25,12 +25,6 @@ export default function ImportDialog({ kind, onClose, onDone }: { kind: ImportKi
   const [done, setDone] = useState<number | null>(null);
   const [mode, setMode] = useState<ImportMode>("all");
   const [rejected, setRejected] = useState<number | null>(null);
-
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => e.key === "Escape" && !busy && onClose();
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [onClose, busy]);
 
   // What the template lists as valid values.
   const refs = useLoad(async () => {
@@ -84,9 +78,7 @@ export default function ImportDialog({ kind, onClose, onDone }: { kind: ImportKi
   const label = (n: number) => `${n} ${n > 1 ? w.many : w.one}`;
 
   return (
-    <div className="overlay" onMouseDown={(e) => e.target === e.currentTarget && !busy && onClose()}>
-      <div className="modal import-modal" role="dialog" aria-modal="true" aria-label={w.title}>
-        <h2>{w.title}</h2>
+    <Modal title={w.title} onClose={onClose} locked={!!busy} className="modal max-w-[720px]">
         <p className="muted s13" style={{ margin: "0 0 18px", lineHeight: 1.5 }}>
           Remplissez le modèle Excel, une ligne par {w.one}. Le fichier est vérifié en entier avant l'import.
           Si des lignes contiennent une erreur, vous choisissez : tout refuser, ou importer les lignes valides.
@@ -189,7 +181,6 @@ export default function ImportDialog({ kind, onClose, onDone }: { kind: ImportKi
             </button>
           )}
         </div>
-      </div>
-    </div>
+    </Modal>
   );
 }

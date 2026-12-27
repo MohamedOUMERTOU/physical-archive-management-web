@@ -59,7 +59,6 @@ export default function Folders() {
     <div className="page">
       <div className="page-head">
         <div>
-          <p className="eyebrow">Archives physiques</p>
           <h1 className="title">Dossiers</h1>
         </div>
         <div className="actions">

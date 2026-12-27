@@ -2,6 +2,7 @@ import { useMemo, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { Doc, DocType, get, LevelType, Organisation, post, TreeNode } from "../api";
 import { canWrite, useAuth } from "../auth";
+import { ActionMenu } from "../components/shared/action-menu";
 import { Chip, ErrorBox, Field, FormModal, Icon, Loading } from "../components/ui";
 import { exportBoxes } from "../exports";
 import { flatten, orgColors, plural, useLoad } from "../lib";
@@ -134,7 +135,6 @@ export default function Rooms() {
     <div className="page" style={{ maxWidth: 1440 }}>
       <header className="page-head">
         <div>
-          <p className="eyebrow">{user?.tenantName ?? "Cabinet"} · Archives physiques</p>
           <h1 className="title" style={{ fontSize: 30 }}>{room.label || room.cote} · plan des {placeNamePl.toLowerCase()}</h1>
         </div>
         <div className="actions" style={{ gap: 10 }}>
@@ -156,7 +156,7 @@ export default function Rooms() {
 
       <ErrorBox error={error} />
 
-      <div className="stats" style={{ gap: 12, marginBottom: 16 }}>
+      <div className="stats" style={{ marginBottom: 16 }}>
         <div className="stat"><div className="k">{placeNamePl}</div><div className="v" style={{ fontSize: 26 }}>{shelves.length}</div></div>
         <div className="stat"><div className="k">Boîtes rangées</div><div className="v" style={{ fontSize: 26 }}>{stored}</div></div>
         <div className="stat"><div className="k">Places libres</div><div className="v" style={{ fontSize: 26 }}>{free}</div></div>
@@ -177,8 +177,8 @@ export default function Rooms() {
 
       <div className="legend">
         {data.orgs.map((o) => <span key={o.id}><span className="dot" style={{ background: color(o.id).color }} />{o.name}</span>)}
-        <span><span className="dot" style={{ border: "1px dashed #94A3B8" }} />Place libre</span>
-        <span><span className="dot slot off" style={{ background: "#64748B", height: 14 }} />Perdue ou abîmée</span>
+        <span><span className="dot" style={{ border: "1px dashed var(--grey)" }} />Place libre</span>
+        <span><span className="dot slot off" style={{ background: "var(--faint)", height: 14 }} />Perdue ou abîmée</span>
         <span><span className="dot" style={{ background: "#DC2626" }} />Presque pleine (90 % et plus)</span>
         {user?.role === "admin" && <Link className="btn sm" style={{ marginLeft: "auto" }} to="/structure">Modifier la structure</Link>}
       </div>
@@ -188,16 +188,16 @@ export default function Rooms() {
           {cards.length === 0 && <div className="card empty">Rien n'est encore rangé dans cette salle.{user?.role === "admin" && <> Ajoutez ses rangements dans <Link to="/structure">Structure de l'archive</Link>.</>}</div>}
           {cards.map(({ s, title, boxes, cap, nearly }) => (
             <section key={s.id} id={`place-${s.id}`} className={"shelf" + (nearly ? " nearly" : "")}
-              style={focusId && (s.id === focusId || s.path.split("/").includes(focusId)) ? { outline: "3px solid #60A5FA", outlineOffset: 2 } : undefined}>
+              style={focusId && (s.id === focusId || s.path.split("/").includes(focusId)) ? { outline: "3px solid var(--ring)", outlineOffset: 2 } : undefined}>
               <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", gap: 8 }}>
                 <h2>{title}</h2>
                 <span className="small muted">{boxes.length}{s.capacity ? ` / ${cap}` : ""} boîte{boxes.length > 1 ? "s" : ""}</span>
               </div>
               <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", margin: "2px 0 8px" }}>
-                <span className="mono" style={{ fontSize: 11, color: "#64748B" }}>{s.cote}</span>
+                <span className="mono" style={{ fontSize: 11, color: "var(--faint)" }}>{s.cote}</span>
                 {nearly && <span className="pill-bad">Presque pleine</span>}
               </div>
-              <div className="bar"><div style={{ width: `${cap ? Math.round((boxes.length / cap) * 100) : 0}%`, background: nearly ? "#DC2626" : "#334155" }} /></div>
+              <div className="bar"><div style={{ width: `${cap ? Math.round((boxes.length / cap) * 100) : 0}%`, background: nearly ? "#DC2626" : "var(--ink-2)" }} /></div>
               <Cabinet>
                 {chunk([
                   ...boxes.map((b) => {
@@ -225,6 +225,14 @@ export default function Rooms() {
         <aside className="card" style={{ flex: "1 1 300px", minWidth: 0, padding: 20, position: "sticky", top: "calc(var(--head-h) + 16px)" }}>
           {sel ? (
             <>
+              <ActionMenu key={sel.id} label={`Actions sur la boîte ${sel.cote}`} className="absolute top-3 right-3 z-10" actions={[
+                writer && { label: "Déplacer la boîte", icon: "move", iconClass: "text-primary", onSelect: () => setMoving(true) },
+                !!sel.qrCode && { label: "Scanner", icon: "scan", iconClass: "text-(--i-scan)", to: `/scan/${encodeURIComponent(sel.qrCode)}` },
+                sel.kind === "standard" && { label: "Imprimer l'étiquette", icon: "printer", to: `/etiquettes?ids=${sel.id}`, newTab: true },
+                { label: "Imprimer le contenu", icon: "list", to: `/boites/${sel.id}/contenu`, newTab: true },
+                writer && (sel.status === "active" || sel.status === "damaged") && { label: "Signaler un incident", icon: "incident", iconClass: "text-(--i-incident)", to: `/incidents?signaler=box:${sel.id}` },
+                { label: "Fermer", icon: "close", onSelect: () => setSelId(null), separated: true },
+              ]} />
               <div style={{ display: "flex", justifyContent: "center", marginBottom: 12 }}>
                 <Box3D color={color(sel.organisationId).color} cote={sel.cote.split("-").slice(-2).join("-")} caption={color(sel.organisationId).name} />
               </div>
@@ -242,20 +250,12 @@ export default function Rooms() {
               <ul style={{ listStyle: "none", margin: 0, padding: 0, display: "flex", flexDirection: "column", gap: 6 }}>
                 {selDocs.map((d) => (
                   <li key={d.id}>
-                    <Link to={`/dossiers/${d.id}`} style={{ display: "flex", justifyContent: "space-between", gap: 8, padding: "8px 10px", background: "#F8FAFC", border: "1px solid #E2E8F0", borderRadius: 8, fontSize: 13, color: "#0F172A", textDecoration: "none" }}>
+                    <Link to={`/dossiers/${d.id}`} style={{ display: "flex", justifyContent: "space-between", gap: 8, padding: "8px 10px", background: "var(--soft)", border: "1px solid var(--line)", borderRadius: 8, fontSize: 13, color: "var(--ink)", textDecoration: "none" }}>
                       <span className="mono">{d.cote}</span><span className="muted">{typeName.get(d.documentTypeId)}</span>
                     </Link>
                   </li>
                 ))}
               </ul>
-              <div className="actions" style={{ marginTop: 16 }}>
-                {writer && <button type="button" className="btn primary" onClick={() => setMoving(true)}>Déplacer la boîte</button>}
-                {sel.qrCode && <Link className="btn" to={`/scan/${encodeURIComponent(sel.qrCode)}`}>Scanner</Link>}
-                {sel.kind === "standard" && <Link className="btn" to={`/etiquettes?ids=${sel.id}`} target="_blank"><Icon name="printer" size={16} /> Étiquette</Link>}
-                <Link className="btn" to={`/boites/${sel.id}/contenu`} target="_blank"><Icon name="printer" size={16} /> Contenu</Link>
-                {writer && (sel.status === "active" || sel.status === "damaged") && <Link className="btn" to={`/incidents?signaler=box:${sel.id}`}>Signaler un incident</Link>}
-                <button type="button" className="btn" onClick={() => setSelId(null)}>Fermer</button>
-              </div>
             </>
           ) : (
             <p className="muted" style={{ margin: 0, fontSize: 14, lineHeight: 1.6 }}>

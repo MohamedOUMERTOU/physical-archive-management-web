@@ -1,0 +1,65 @@
+/*
+ * Entry point of the styles. Order of the layers, weakest first:
+ *   theme → base → legacy (styles.css) → components → utilities (Tailwind)
+ * The app's own styles sit in a layer, so Tailwind classes win over them and both can live side by side
+ * while the pages are migrated one at a time. Delete styles.css, its import and the "legacy" layer at the end.
+ */
+@layer theme, base, legacy, components, utilities;
+@import "tailwindcss/theme.css" layer(theme);
+@import "./styles.css" layer(legacy);
+@import "tailwindcss/utilities.css" layer(utilities);
+@import "tw-animate-css";
+
+/* Class names styles.css already uses with another meaning: Tailwind must not generate them. */
+@source not inline("grow");
+
+/* Dark styles only under a .dark class. There is no dark theme yet: without this, computers set to dark would get half of one. */
+@custom-variant dark (&:is(.dark *));
+
+/*
+ * Design tokens under shadcn/ui's names. Their values come from the style in use (A or C), set in styles.css. Use the classes (bg-primary, text-muted-foreground…).
+ * They are not declared as --accent / --muted, because styles.css uses those two names for other things.
+ */
+@theme {
+  --font-sans: var(--sans);
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+
+  --color-background: #fff;
+  --color-foreground: var(--ink);
+  --color-canvas: var(--bg);
+  --color-card: #fff;
+  --color-card-foreground: var(--ink);
+  --color-popover: #fff;
+  --color-popover-foreground: var(--ink);
+  --color-primary: var(--accent);
+  --color-primary-hover: var(--accent-dark);
+  --color-primary-foreground: #fff;
+  --color-secondary: var(--tint);
+  --color-secondary-foreground: var(--ink-2);
+  --color-muted: var(--soft);
+  --color-muted-foreground: var(--muted);
+  --color-accent: var(--soft);
+  --color-accent-foreground: var(--ink);
+  --color-destructive: #BE123C;
+  --color-border: var(--line);
+  --color-input: var(--line-strong);
+  --color-ring: var(--ring);
+
+  --color-success: #166534;  --color-success-soft: #DCFCE7;
+  --color-warning: #92400E;  --color-warning-soft: #FEF3C7;
+  --color-danger: #991B1B;   --color-danger-soft: #FEE2E2;
+  --color-info: #1E40AF;     --color-info-soft: #DBEAFE;
+
+  --radius-sm: 4px; --radius-md: 7px; --radius-lg: var(--r-ctl); --radius-xl: var(--r-pop); --radius-2xl: var(--r-pop);
+}
+
+/*
+ * Tailwind's global reset (preflight) is left out on purpose: it would change margins, titles and lists on every
+ * existing page. The same reset is applied to the shadcn/ui components only (they all carry data-slot).
+ */
+@layer base {
+  [data-slot], [data-slot]::before, [data-slot]::after { box-sizing: border-box; margin: 0; padding: 0; border: 0 solid var(--color-border); }
+  button[data-slot] { background: transparent; color: inherit; cursor: pointer; }
+  button[data-slot]:disabled { cursor: not-allowed; }
+  [data-slot] svg { display: block; }
+}

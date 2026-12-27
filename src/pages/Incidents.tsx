@@ -43,7 +43,6 @@ export default function Incidents() {
     <div className="page">
       <div className="page-head">
         <div>
-          <p className="eyebrow">Archives physiques</p>
           <h1 className="title">Incidents</h1>
           <p className="muted" style={{ margin: "6px 0 0", fontSize: 14 }}>
             {openCount ? `${plural(openCount, "incident ouvert", "incidents ouverts")}.` : "Aucun incident ouvert."} Une boîte ou un dossier n'est jamais supprimé : il garde son historique.

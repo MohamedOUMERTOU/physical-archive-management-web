@@ -135,7 +135,7 @@ export default function RoomPlan() {
             <section className="card" style={{ padding: 18 }}>
               <h2 style={{ margin: "0 0 10px", fontSize: 16 }}>Meubles par face</h2>
               {FACES.map((f) => (
-                <div key={f.key} style={{ display: "flex", alignItems: "center", gap: 10, padding: "6px 0", borderTop: "1px solid #F1F5F9" }}>
+                <div key={f.key} style={{ display: "flex", alignItems: "center", gap: 10, padding: "6px 0", borderTop: "1px solid var(--tint)" }}>
                   <span style={{ flex: 1, fontSize: 14 }}>{f.label}</span>
                   <b style={{ width: 24, textAlign: "center" }}>{onFace(f.key)}</b>
                   {furnitureLevel && <button className="btn sm" disabled={busy} onClick={() => addHere(f.key)} aria-label={`Ajouter une ${furnitureLevel.name.toLowerCase()} : ${f.label}`}>+ Ajouter</button>}

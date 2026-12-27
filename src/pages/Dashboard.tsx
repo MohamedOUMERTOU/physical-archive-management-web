@@ -2,7 +2,7 @@ import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { Doc, get, Incident, Organisation, PendingPiece } from "../api";
 import { canWrite, useAuth } from "../auth";
-import { Chip, ErrorBox, Loading } from "../components/ui";
+import { Chip, ErrorBox, Icon, Loading } from "../components/ui";
 import { DestructionModal } from "./Destruction";
 import { INCIDENT_TYPE, orgColors, plural, since, useLoad } from "../lib";
 
@@ -44,36 +44,35 @@ export default function Dashboard() {
   const limit = Date.now() + SOON_DAYS * 864e5;
   const due = kept.filter((d) => d.status === "in_place" && d.retentionUntil && new Date(d.retentionUntil).getTime() <= limit);
   const frozen = due.filter((d) => d.legalHold).length;
+  const holdings = orgs.map((org) => ({ org, count: kept.filter((d) => d.organisationId === org.id).length }));
   const day = new Date().toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long" });
   const today = day.charAt(0).toUpperCase() + day.slice(1);
 
   return (
     <div className="page">
-      <div className="page-head hero">
-        <div className="hero-boxes" aria-hidden="true">{[70, 70, 62, 70, 70, 66].map((h, i) => <span key={i} className="kbox-face" style={{ width: 24, height: h }}><span className="band" style={{ background: ["#2563EB", "#EA580C", "#0D9488", "#7C3AED", "#2563EB", "#BE123C"][i] }} /><span className="hole" /></span>)}</div>
-        <div style={{ position: "relative" }}>
+      <div className="page-head">
+        <div>
           <p className="eyebrow">{today}</p>
           <h1 className="title">
             {pending.length ? `${plural(pending.length, "pièce")} ${pending.length > 1 ? "attendent" : "attend"} d'être classée${pending.length > 1 ? "s" : ""}` : "Aucune pièce à classer"}
           </h1>
         </div>
         <div className="actions">
-          <Link to="/scan" className="btn hero-btn"><ScanIcon />Scanner une boîte</Link>
-          {writer && <Link to="/dossiers?nouveau=1" className="btn hero-ghost">Nouveau dossier</Link>}
+          {writer && <Link to="/dossiers?nouveau=1" className="btn">Nouveau dossier</Link>}
+          <Link to="/scan" className="btn primary"><ScanIcon />Scanner une boîte</Link>
         </div>
       </div>
 
       <ErrorBox error={error} />
 
       <div className="stats">
-        <div className="stat"><span className="stat-art" aria-hidden="true">{[0, 1, 2, 3].map((i) => <span key={i} className="kbox-face sm" style={{ width: 14, height: 38 }}><span className="band" style={{ background: ["#2563EB", "#EA580C", "#0D9488", "#7C3AED"][i] }} /><span className="hole" /></span>)}</span><div className="k">Dossiers archivés</div><div className="v">{kept.length.toLocaleString("fr-FR")}</div><div className="n" style={{ color: "#166534" }}>+{thisMonth} ce mois</div></div>
-        <div className="stat warn"><span className="stat-art" aria-hidden="true"><span className="env" style={{ left: 0, top: 10, transform: "rotate(-8deg)" }} /><span className="env" style={{ left: 14, top: 4, transform: "rotate(5deg)" }} /><span className="env" style={{ left: 26, top: 12 }} /></span><div className="k">Pièces reçues, à classer</div><div className="v">{pending.length}</div><div className="n">Au bureau d'ordre</div></div>
-        <div className="stat"><span className="stat-art" aria-hidden="true"><span className="sheet" /><span className="sheet" style={{ left: 10, top: 4, background: "#FEF3C7" }}><b>!</b></span></span><div className="k">Dossiers incomplets</div><div className="v">{incomplete}</div><div className="n">Pièce obligatoire manquante</div></div>
-        <div className={"stat" + (open.length ? " bad" : "")}>
-          <span className="stat-art" aria-hidden="true"><span className="kbox-face sm" style={{ width: 14, height: 38, transform: "rotate(-14deg)", transformOrigin: "bottom left", filter: "saturate(.6)" }}><span className="band" style={{ background: "#94A3B8" }} /><span className="hole" /></span><span className="warn-tri" /></span>
+        <div className="stat with-icon"><span className="stat-icon"><Icon name="folders" /></span><div><div className="k">Dossiers archivés</div><div className="v">{kept.length.toLocaleString("fr-FR")}</div><div className="n">+{thisMonth} ce mois</div></div></div>
+        <div className="stat with-icon"><span className="stat-icon"><Icon name="scan" /></span><div><div className="k">Pièces à classer</div><div className="v">{pending.length}</div><div className="n">Au bureau d'ordre</div></div></div>
+        <div className="stat with-icon"><span className="stat-icon"><Icon name="check" /></span><div><div className="k">Dossiers incomplets</div><div className="v">{incomplete}</div><div className="n">Pièce obligatoire manquante</div></div></div>
+        <div className={"stat with-icon" + (open.length ? " bad" : "")}><span className="stat-icon"><Icon name="incident" /></span><div>
           <div className="k">Incidents ouverts</div><div className="v">{writer ? open.length : "—"}</div>
           <div className="n">{writer ? (open.length ? `${lost} perdu${lost > 1 ? "s" : ""}, ${open.length - lost} abîmé${open.length - lost > 1 ? "s" : ""}` : "Rien à signaler") : "Réservé aux archivistes"}</div>
-        </div>
+        </div></div>
       </div>
 
       <div className="row">
@@ -112,16 +111,13 @@ export default function Dashboard() {
             <h2 style={{ marginBottom: 14 }}>Sociétés suivies</h2>
             <div className="stack" style={{ gap: 12, fontSize: 14 }}>
               {orgs.length === 0 && <span className="muted">Aucune société pour l'instant.</span>}
-              {orgs.map((o) => {
-                const n = kept.filter((d) => d.organisationId === o.id).length;
-                return (
-                  <div key={o.id} style={{ display: "flex", alignItems: "center", gap: 10 }}>
-                    <span className="dot" style={{ width: 12, height: 12, background: color(o.id).color }} />
-                    <span style={{ flex: 1 }}>{o.name}{o.isInternal ? " (interne)" : ""}{o.status === "left" ? " · partie" : ""}</span>
-                    <span className="muted">{plural(n, "dossier")}</span>
-                  </div>
-                );
-              })}
+              {holdings.map(({ org: o, count }) => (
+                <div key={o.id} style={{ display: "flex", alignItems: "center", gap: 10 }}>
+                  <span className="dot" style={{ width: 12, height: 12, background: color(o.id).color }} />
+                  <span style={{ flex: 1 }}>{o.name}{o.isInternal ? " (interne)" : ""}{o.status === "left" ? " (partie)" : ""}</span>
+                  <span className="muted">{plural(count, "dossier")}</span>
+                </div>
+              ))}
             </div>
           </section>
 
